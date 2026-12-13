@@ -21,13 +21,13 @@ Apply with tools/scout-ux-patches.sh to a clean Scout baseline including AV 0007
 ```sh
 adb -d shell setprop sys.audio.dap_prediction_ms 60
 adb -d shell 'dumpsys media.audio_flinger | grep "DAP head tracking:"'
-# Return to baseline
+# Disable prediction for comparison
 adb -d shell setprop sys.audio.dap_prediction_ms 0
 ```
 
-The worker reads the setting during existing discovery checks. Check prediction_ms, advancing predicted and rotation counters, and last_error=0. Prediction defaults to zero, caps at 80 ms and 0.14 rad, and skips small or implausible velocities, recenter events and samples held in the mailbox for 30 ms or longer. The mailbox age excludes upstream sensor delay. No mixer callback, sampling rate, codec or queue size changes.
+The worker reads the setting during existing discovery checks. Check prediction_ms, advancing predicted and rotation counters, and last_error=0. The framework fallback is zero. Scout selects 60 ms in system.prop. Prediction caps at 80 ms and 0.14 rad, and skips small or implausible velocities, recenter events and samples held in the mailbox for 30 ms or longer. The mailbox age excludes upstream sensor delay. No mixer callback, sampling rate, codec or queue size changes.
 
-Compare 0, 40 and 60 ms in randomized order with matched volume, stereo and JOC separately. Test quick stops, reversals, stillness, pause, reconnect and switching to multichannel PCM. Record actual motion-to-ear delay with synchronized movement and ear-coupler capture. Check dropouts, underruns, pose stalls, battery and CPU before enabling any default. Confirm global DAP audibly applies pose during JOC playback with content processing disabled.
+Compare 0, 40 and 60 ms in randomized order with matched volume, stereo and JOC separately. Test quick stops, reversals, stillness, pause, reconnect and switching to multichannel PCM. Record actual motion-to-ear delay with synchronized movement and ear-coupler capture. Check dropouts, underruns, pose stalls, battery and CPU before release. Confirm global DAP audibly applies pose during JOC playback with content processing disabled.
 
 ## Replay evidence
 
@@ -38,4 +38,14 @@ tools/DapReplay.cpp uses the patched header, Eigen and libheadtracking Quaternio
 | First | 1678 | 2.126° → 1.611° | 1.392° → 1.347° | 6.271° → 3.829° |
 | Second | 2192 | 1.255° → 1.125° | 0.955° → 0.959° | 3.070° → 2.458° |
 
-Private probe, traces, logs and replay results remain in ux-20261213/investigation/dolby under the diagnostics workspace. Worker syntax checked against stub Android services. Full platform build and listening tests remain open.
+Private probe, traces, logs and replay results remain in ux-20261213/investigation/dolby under the diagnostics workspace. Worker syntax checked against stub Android services. Full platform build and listening tests on that build remain open.
+
+## Root listening trials on the December 6 build
+
+Two timed HID interval comparisons kept the same A2DP route and did not change the volume. Report 6 changed from 0x1f to 0x03 and returned to 0x1f with readback. The first 10 ms trial felt more responsive. On repeat the listener could not distinguish the two. At the original 20 ms request the buds actually produced 1,470 reports in 15 seconds. At 10 ms they produced 4,463 in 45 seconds. P95 interarrival was 20.71 and 21.39 ms respectively. Keep the existing sensor request.
+
+For prediction a temporary controller took control of the existing global DAP during JOC playback. On this specific firmware mode 0 closed IHT and rejected pose writes. Mode 2 kept IHT open while the framework sender stopped. The helper used the original HID interval and the same DapPrediction.h as AV 0013. It sent 12-byte rotation vectors through AudioEffect. During the trial the normal sender's rotation counter stayed fixed, while vendor logs showed changing htEnable=1 angles. At exit the helper returned mode 1 and released control.
+
+The first 60 ms run delivered 3,075 updates in 60 seconds. The listener described it as magical. The matched zero-prediction comparison delivered 1,273 in 25 seconds. The temporary sender drops closely spaced reports instead of maintaining the framework mailbox. It also recenters at startup. These timing and reference differences require a separate test on the flashed build. Keep the temporary mode switch and direct HID access out of production. The ROM implementation uses the regular routed sensor and DAP owner.
+
+The repeat 60 ms trial delivered 3,815 updates over 75 seconds. The listener preferred 60 ms over the matched zero setting and selected it for the next build. Pair AV 0013 with device commit b71f6ba. Keep the Android multichannel predictor at 150 ms. This choice applies to the stereo DAP path on Scout, including other eligible tracked A2DP devices. Only Moto Buds+ were tested.
