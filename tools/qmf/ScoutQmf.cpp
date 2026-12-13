@@ -8,7 +8,11 @@
 // Synthetic center-channel QMF input. No playback, Binder or effect control.
 static void *lib;
 constexpr int noPose = 99999;
+constexpr int sweep = 99998;
 static unsigned baseline;
+static int16_t reference[60][512];
+static const char *library;
+static bool updated;
 template <typename T> T symbol(const char *name) {
   auto f = dlsym(lib, name);
   if (!f) {
@@ -23,9 +27,9 @@ template <class T> T field(unsigned off) {
   memcpy(&t, obj + off, sizeof(t));
   return t;
 }
-int test(int yaw, int input, bool wrapper) {
+int test(int yaw, int input, bool wrapper, bool disable = false) {
   setbuf(stdout, nullptr);
-  lib = dlopen("/vendor/lib64/libcodec2_soft_ddpdec.so", RTLD_NOW);
+  lib = dlopen(library, RTLD_NOW);
   if (!lib) {
     puts(dlerror());
     return 1;
@@ -52,7 +56,7 @@ int test(int yaw, int input, bool wrapper) {
   printf("mode=%d\n", field<int>(0xc8));
   if (field<int>(0xc8) != 9)
     return 5;
-  int pose[] = {yaw, 0, 0};
+  int pose[] = {yaw == sweep ? 0 : yaw, 0, 0};
   auto setHT = symbol<int (*)(void *, int, const void *, size_t)>(
       "_ZN5dolby11Dap2Process10setHTParamEiPKvm");
   auto render = symbol<int (*)(void *, void *, void *, int)>(
@@ -61,8 +65,13 @@ int test(int yaw, int input, bool wrapper) {
   if (wrapper && yaw != noPose) {
     int enable = 1;
     if (setHT(obj, 0x200, &enable, sizeof(enable)) ||
-        setHT(obj, 0x201, pose, sizeof(pose)) || field<int>(0x2e0) != yaw)
+        setHT(obj, 0x201, pose, sizeof(pose)) || field<int>(0x2e0) != pose[0])
       return 10;
+    if (disable) {
+      enable = 0;
+      if (setHT(obj, 0x200, &enable, sizeof(enable)))
+        return 12;
+    }
   }
   auto prep = symbol<int (*)(void *, void *, int, void *, void *, void *, int *,
                              void *, int, int)>("dap_cpdp_prepare_cqmf");
@@ -99,6 +108,14 @@ int test(int yaw, int input, bool wrapper) {
   long long energy[2] = {};
   unsigned hash = 0;
   for (int k = 0; k < 60; k++) {
+    if (yaw == sweep) {
+      // Exercise changes in the same renderer, including returning to center.
+      pose[0] = k < 20 ? 4096 : k < 40 ? -4096 : 0;
+      pose[1] = (k % 9 - 4) * 128;
+      pose[2] = (k % 7 - 3) * 64;
+      if (wrapper && setHT(obj, 0x201, pose, sizeof(pose)))
+        return 15;
+    }
     memset(bins, 0, sizeof(bins));
     bins[2][0][4] = 0.002f;
     buf(provider, pcm, 256);
@@ -121,6 +138,13 @@ int test(int yaw, int input, bool wrapper) {
         printf(" %d", f);
       puts("");
     }
+    if (!wrapper) {
+      memcpy(reference[k], pcm, sizeof(reference[k]));
+    } else if (updated && !disable &&
+               memcmp(reference[k], pcm, sizeof(reference[k])) != 0) {
+      fprintf(stderr, "PCM mismatch at block %d\n", k);
+      return 13;
+    }
     for (int i = 0; i < 512; i++) {
       energy[i % 2] += pcm[i] * pcm[i];
       hash = 31 * hash + pcm[i];
@@ -131,10 +155,12 @@ int test(int yaw, int input, bool wrapper) {
   symbol<void (*)(void *)>("_ZN5dolby11Dap2ProcessD1Ev")(obj);
   if (!energy[0] || !energy[1])
     return 6;
-  if (yaw == noPose)
+  if (yaw == noPose && !wrapper)
     baseline = hash;
-  else if ((wrapper || !yaw) && hash != baseline)
+  else if ((disable || (wrapper && !updated) || !yaw) && hash != baseline)
     return 7;
+  else if (!wrapper && yaw == sweep && hash == baseline)
+    return 16;
   else if (!wrapper && yaw == 4096 && energy[0] < 4 * energy[1])
     return 8;
   else if (!wrapper && yaw == -4096 && energy[1] < 4 * energy[0])
@@ -142,13 +168,25 @@ int test(int yaw, int input, bool wrapper) {
   dlclose(lib);
   return 0;
 }
-int main() {
-  for (int input : {0x3f, 0x2d63f})
-    for (bool wrapper : {false, true})
-      for (int y : {noPose, 0, 4096, -4096}) {
+int main(int argc, char **argv) {
+  if (argc != 3)
+    return 14;
+  library = argv[1];
+  updated = !strcmp(argv[2], "updated");
+  for (int input : {0x3f, 0x2d63f}) {
+    for (int y : {noPose, 0, 4096, -4096, sweep}) {
+      // Save direct output first, then require exact agreement for each block.
+      for (bool wrapper : {false, true}) {
         memset(obj, 0, sizeof(obj));
         int rc = test(y, input, wrapper);
         if (rc)
           return rc;
       }
+    }
+    memset(obj, 0, sizeof(obj));
+    int rc = test(4096, input, true, true);
+    if (rc)
+      return rc;
+  }
+  printf("PASS %s\n", argv[2]);
 }

@@ -80,7 +80,7 @@ The first prerecorded sweep was correctly localized center, left, center, right,
 
 With only the pre-downmix path active, a 40-second run recorded 3,855 sensor reports and zero underruns. The listener heard a centered sound. The final trial included eight fixed reference pulses and doubled the live yaw gain, capped at ±4096. It recorded 3,810 reports and zero underruns. The stereo output reached +7.6 and −8.2 dB left versus right before AudioTrack. The listener could not clearly localize either portion. Vendor logs showed downstream htEnable=0 during the trial. Mode 1 was restored and the sensor went idle at the end. The amplified mapping is diagnostic only.
 
-The synthetic cue used yaw only, a 60 ms bounded prediction and a separate AudioTrack. Its queue and Bluetooth delay confound live listening. No actual JOC object metadata was tested. Next compare the same saved stereo blocks before and after the mixer, with downstream content processing held constant. Validate direction, recenter drift, and presentation time before connecting real content. Keep QMF experiments outside the ROM build. The stereo prediction candidate remains independent.
+The synthetic cue used yaw only, a 60 ms bounded prediction and a separate AudioTrack. Its queue and Bluetooth delay confound live listening. No actual JOC object metadata was tested. Next compare the same saved stereo blocks before and after the mixer, with downstream content processing held constant. Validate direction, recenter drift, and presentation time before connecting real content. Keep the test harness and any automatic activation outside the ROM build. The stereo prediction candidate remains independent.
 
 ### Decoder setter versus direct QMF input
 
@@ -91,3 +91,43 @@ The silent tools/qmf/test.sh now runs both routes in separate renderer contexts 
 A separate replay of 2,250 recorded Buds+ samples yielded 2,240 nonzero yaw inputs. The wrapper produced zero nonzero yaw matrix terms, while direct preparation produced 2,240. This replay used one pose per block to check propagation only. Input was synthetic, and neither test altered Apple Music. Private results are in investigation/dolby/qmf-replay.log. A real-stream implementation needs the decoder component to forward pose at QMF preparation and coordinate with the downstream tracker. The device's MediaCodec parameter list has no pose input.
 
 After a case cycle recovered a stalled tracker, two silent instances consumed live reports beside Apple Music for 12 seconds. Each received 1,123 HID reports and rendered 2,250 synthetic 256-frame blocks. With the setter, 0 of 2,239 blocks with nonzero yaw had a nonzero yaw matrix term. With direct preparation, 2,224 of 2,224 did. The two instances sampled and recentered independently. The song itself stayed on its original decoder and downstream DAP. See investigation/dolby/qmf-comparison.log.
+
+## Lineage 24 build candidate
+
+Device commit e9433e3 and matching private vendor commit 52b7685 change the arm64 DD+ wrapper. The proprietary decoder is available as a prebuilt. After the Movie profile fixup, extraction checks the exact SHA-256 and replaces 44 bytes of argument setup. An enabled instance passes its own yaw, pitch and roll to QMF preparation. A disabled instance passes null even with a previous pose in memory. AC-4 is unchanged. Revert both commits together to roll back the decoder change.
+
+With the NDK LLVM bin directory on PATH, set DEVICE to the Scout device tree, UTILS to Lineage 24 tools/extract-utils, STOCK to the original vendor/lib64/libcodec2_soft_ddpdec.so and VENDOR to the private Scout vendor tree. Run from the bringup repository with wired ADB.
+
+```sh
+work=$(mktemp -d)
+PYTHONPATH="$UTILS" python3 "$DEVICE/patches/dolby-headtracking/test-qmf.py" "$STOCK" "$work/candidate.so"
+cmp "$work/candidate.so" "$VENDOR/proprietary/vendor/lib64/libcodec2_soft_ddpdec.so"
+tools/qmf/test.sh "$work/candidate.so"
+```
+
+Extraction passed repeat application, assembly comparison and rejection of a modified library. Both installed and candidate builds passed their expected silent tests on Scout. With synthetic 5.1 and 7.1.4 input the candidate wrapper matched direct preparation across a three-axis sweep and returned to baseline on disable. In a separate live Buds+ run the candidate received 514 reports and rotated all 2,214 blocks with nonzero yaw out of 2,250 total. This tests propagation only. The installed library and Apple Music playback were unchanged.
+
+### Remaining activation work in order
+
+1. Obtain a supported per-instance decoder input for the active track and route. Bind enable, timestamped pose, recenter and disable to that instance. Clear stale state on gaps, seeks, route changes and teardown. The current Codec2 interface lacks this input.
+2. Place rendering close to presentation. One AAC snapshot had 25,464 ready frames at 48 kHz, about 531 ms ahead of the output stage. Feeding current pose at decode time could introduce that much extra delay. Buffer before the pose-dependent step.
+3. Transfer rotation ownership at an acknowledged presentation boundary. Avoid a second rotation downstream and preserve tracking for unrelated streams. Fall back to downstream DAP if activation fails.
+4. Validate with known JOC metadata, measured output direction and timing, rapid stops, reconnects and mixed playback before enabling by default.
+
+## AAC listening follow-up
+
+The listener reported steadier tracking with extra delay. On AAC 44.1 kHz the buds reported 150 ms sink delay and AudioFlinger averaged 197 ms write latency. These measurements overlap. The live build requested a 20 ms sensor period. SensorService timestamps showed roughly 22–24 ms gaps with occasional longer gaps.
+
+| Four-second trace | Pose receipts | Median interval | 95th percentile interval | Median latest receipt to send |
+|---|---:|---:|---:|---:|
+| Earlier LHDC | 377 | 9.83 ms | 21.95 ms | 2.86 ms |
+| AAC 1 | 165 | 23.25 ms | 44.94 ms | 0.45 ms |
+| AAC 2 | 169 | 22.89 ms | 42.91 ms | 0.41 ms |
+
+The slower input cadence can contribute to lag. These sessions span reconnects and do not isolate codec causality or measure motion-to-ear latency. Keep the selected bounded 60 ms stereo prediction for the next build. Compare both codecs on the same passage with matching buds low-latency mode, sink delay, sensor request and prediction. Check for sensor stalls separately. When tracing is idle, capture each session with a distinct file name.
+
+```sh
+adb -d shell 'dumpsys bluetooth_manager | grep -E "^    (mCodecConfig:|Delay Reporting:)"'
+adb -d shell 'atrace -t 4 -b 8192 audio | grep "DAP head pose"' > aac.trace
+python3 tools/qmf/pose-timing.py aac.trace
+```
