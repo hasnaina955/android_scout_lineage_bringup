@@ -57,3 +57,27 @@ Caveat for the repeat trial. The service reasserted mode 1 about 8 seconds befor
 The listener reported no obvious lag during another 60 seconds at a 10 ms HID request with the normal ROM sender and no prediction helper. The buds sent 5,719 reports. Readback confirmed restoration to 20 ms. Separate four-second audio traces gave median latest callback to DAP send marker delays of 2.54 ms at 10 ms and 2.86 ms at 20 ms (P95 11.12 and 11.52 ms). These are approximate event pairings. They exclude earbud sensing, Bluetooth input, Dolby processing and audio transport. The shorter interval did not show a clear timing advantage.
 
 LHDCv5 was active at 48 kHz. The buds reported 100 ms delay, included in the roughly 116 ms mixer write latency estimate. The 960-frame mixer quantum spans 20 ms. Measure block alignment and Dolby smoothing separately before attributing more delay. The observed 19,240 queued frames precede the global effect and do not add 401 ms to its response to a new pose. Preserve 20 ms sensor request and 60 ms prediction for the next build.
+
+## Native QMF rendering experiment
+
+The installed DD+ decoder can render a pose-dependent stereo signal from synthetic 5.1 and 7.1.4 QMF inputs. The stock JOC path does not provide that pose. The experiment used a separate process on the phone and left Apple Music and the installed decoder unchanged.
+
+### Evidence
+
+The PCM and QMF entry points converge on a common prepare function in the installed arm64 library. PCM conditionally passes the stored yaw, pitch and roll. The QMF caller supplies null in the corresponding slot. In the isolated process, supplying a three-integer orientation to dap_cpdp_prepare_cqmf followed by dap_cpdp_process changed both the rotation matrix and the output PCM. The signed inputs below are internal units.
+
+| Synthetic center signal | Left energy | Right energy |
+|---|---:|---:|
+| Absent or zero pose | 18,197,133 | 17,262,272 |
+| +4096 yaw | 32,578,297 | 5,841,310 |
+| −4096 yaw | 4,862,380 | 31,237,308 |
+
+Run tools/qmf/test.sh with the Android NDK toolchain bin directory on PATH and wired ADB. The silent test checks the exact library digest, two-channel output, matching baseline checksums, nonzero energy and a reversal of at least 6 dB. It passed on Scout. The private layout is inferred. Two early probe processes crashed before the channel and time-slot pointer layout was corrected. Do not load this diagnostic into a system service. No vendor binaries are included.
+
+### Listening results and limits
+
+The first prerecorded sweep was correctly localized center, left, center, right, center. One AudioTrack underrun occurred. The first live trial reached the level ceiling and was stopped. A lower-gain run had two trackers active because the service reasserted mode 1. Starting the track in silence before disabling downstream tracking fixed the overlap in subsequent trials. The buds also stopped reporting intermittently.
+
+With only the pre-downmix path active, a 40-second run recorded 3,855 sensor reports and zero underruns. The listener heard a centered sound. The final trial included eight fixed reference pulses and doubled the live yaw gain, capped at ±4096. It recorded 3,810 reports and zero underruns. The stereo output reached +7.6 and −8.2 dB left versus right before AudioTrack. The listener could not clearly localize either portion. Vendor logs showed downstream htEnable=0 during the trial. Mode 1 was restored and the sensor went idle at the end. The amplified mapping is diagnostic only.
+
+The synthetic cue used yaw only, a 60 ms bounded prediction and a separate AudioTrack. Its queue and Bluetooth delay confound live listening. No actual JOC object metadata was tested. Next compare the same saved stereo blocks before and after the mixer, with downstream content processing held constant. Validate direction, recenter drift, and presentation time before connecting real content. Keep QMF experiments outside the ROM build. The stereo prediction candidate remains independent.
