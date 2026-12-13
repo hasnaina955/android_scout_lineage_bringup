@@ -1,0 +1,143 @@
+From df799a9586ffde2b3eede7d9e7dfb31e1603465c Mon Sep 17 00:00:00 2001
+From: Scout Bringup <scout@localhost>
+Date: Sun, 13 Dec 2026 16:12:35 +0530
+Subject: [PATCH] AudioFlinger: add bounded opt-in prediction for stereo DAP
+ pose
+
+Use local angular velocity only on fresh, continuous samples. Read sys.audio.dap_prediction_ms at existing discovery checks. Leave prediction off by default and cap it at 80 ms and 0.14 radians. Preserve route selection and the rotation rate limit.
+---
+ services/audioflinger/DapPoseForwarder.cpp | 40 +++++++++++++++++-----
+ services/audioflinger/DapPrediction.h      | 20 +++++++++++
+ 2 files changed, 51 insertions(+), 9 deletions(-)
+ create mode 100644 services/audioflinger/DapPrediction.h
+
+diff --git a/services/audioflinger/DapPoseForwarder.cpp b/services/audioflinger/DapPoseForwarder.cpp
+index a81e08a..e33e36c 100644
+--- a/services/audioflinger/DapPoseForwarder.cpp
++++ b/services/audioflinger/DapPoseForwarder.cpp
+@@ -18,6 +18,7 @@
+ #define ATRACE_TAG ATRACE_TAG_AUDIO
+ 
+ #include "DapPoseForwarder.h"
++#include "DapPrediction.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -98,23 +99,25 @@ public:
+         return base::StringPrintf(
+                 "DAP head tracking: output=%d sensor=%d start_0x200=%u stop_0x200=%u"
+                 " recenter_0x204=%u rotation_0x203=%u last_error=%d"
+-                " event_driven=%d requested_sensor_period_ms=%d\n",
++                " event_driven=%d requested_sensor_period_ms=%d prediction_ms=%d predicted=%u\n",
+                 mOutput.load(), mSensor.load(), mStarts.load(), mStops.load(), mRecenters.load(),
+                 mRotations.load(), mLastError.load(), mEventDriven,
+-                static_cast<int>(mSensorPeriod.count()));
++                static_cast<int>(mSensorPeriod.count()), mPredictionMs.load(), mPredicted.load());
+     }
+ 
+ private:
+     void onPose(int64_t, int32_t handle, const media::Pose3f& pose,
+-                const std::optional<media::Twist3f>&, bool isNewReference) override {
+-        const auto rotation = media::quaternionToRotationVector(pose.rotation());
+-        if (!rotation.allFinite()) return;
++                const std::optional<media::Twist3f>& twist, bool isNewReference) override {
++        const auto rotation = pose.rotation();
++        if (!rotation.coeffs().allFinite()) return;
+         {
+             std::lock_guard lock(mMutex);
+             if (handle != mSensor.load()) return;
+             ATRACE_NAME("DAP head pose received");
+             // Keep the newest sample and carry a discontinuity across overwritten samples.
+-            mRotation = std::array{rotation.x(), rotation.y(), rotation.z()};
++            mRotation = rotation;
++            mReceived = std::chrono::steady_clock::now();
++            mVelocity = twist ? twist->rotationalVelocity() : Eigen::Vector3f::Zero().eval();
+             mRecenter |= isNewReference;
+         }
+         if (mEventDriven) mWake.notify_one();
+@@ -169,11 +172,15 @@ private:
+     }
+ 
+     bool forwardSample(std::chrono::steady_clock::time_point& nextRotation) {
+-        std::optional<std::array<float, 3>> rotation;
++        std::optional<Eigen::Quaternionf> rotation;
++        Eigen::Vector3f velocity;
++        std::chrono::steady_clock::time_point received;
+         bool recenter;
+         {
+             std::lock_guard lock(mMutex);
+             rotation = std::exchange(mRotation, std::nullopt);
++            velocity = mVelocity;
++            received = mReceived;
+             recenter = mRecenter;
+             if (rotation) mRecenter = false;
+         }
+@@ -182,7 +189,15 @@ private:
+         nextRotation = std::chrono::steady_clock::now() + kMinimumRotationInterval;
+         if (recenter && !send(kRecenter, int32_t{1}, mRecenters)) return false;
+         ATRACE_NAME("DAP head pose sent");
+-        return send(kRotation, *rotation, mRotations);
++        const int ms = mPredictionMs.load();
++        if (ms > 0 && !recenter && std::chrono::steady_clock::now() - received < 30ms) {
++            const auto predicted = dap::predict(*rotation, velocity, ms);
++            if (predicted.coeffs() != rotation->coeffs()) ++mPredicted;
++            rotation = predicted;
++        }
++        const auto v = media::quaternionToRotationVector(*rotation);
++        if (!v.allFinite()) return true;
++        return send(kRotation, std::array{v.x(), v.y(), v.z()}, mRotations);
+     }
+ 
+     void run() {
+@@ -211,6 +226,9 @@ private:
+             const auto now = std::chrono::steady_clock::now();
+             if (now >= nextProbe) {
+                 nextProbe = now + kProbePeriod;
++                // Read only during existing discovery checks, never on the mixer thread.
++                mPredictionMs = std::clamp<int>(
++                        property_get_int32("sys.audio.dap_prediction_ms", 0), 0, 80);
+                 const int32_t sensor = findHeadSensor(target->address);
+                 if (sensor != mSensor.load()) stop();
+                 if (sensor != SensorPoseProvider::INVALID_HANDLE && !mTarget
+@@ -238,7 +256,11 @@ private:
+     std::condition_variable mWake;
+     bool mQuit = false;
+     bool mRecenter = true;
+-    std::optional<std::array<float, 3>> mRotation;
++    std::optional<Eigen::Quaternionf> mRotation;
++    Eigen::Vector3f mVelocity = Eigen::Vector3f::Zero();
++    std::chrono::steady_clock::time_point mReceived{};
++    std::atomic<int> mPredictionMs{0};
++    std::atomic<unsigned> mPredicted{0};
+     std::thread mThread;
+ };
+ 
+diff --git a/services/audioflinger/DapPrediction.h b/services/audioflinger/DapPrediction.h
+new file mode 100644
+index 0000000..815d8c5
+--- /dev/null
++++ b/services/audioflinger/DapPrediction.h
+@@ -0,0 +1,20 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <algorithm>
++#include <media/QuaternionUtil.h>
++
++namespace android::dap {
++
++// Type 37 supplies local angular velocity in radians per second. Match the
++// multiplication order of libheadtracking. Limit extrapolation on fast turns.
++inline Eigen::Quaternionf predict(const Eigen::Quaternionf& pose,
++                                  const Eigen::Vector3f& velocity, int ms) {
++    if (ms <= 0 || !velocity.allFinite()) return pose;
++    const float speed = velocity.norm();
++    if (speed <= 0.15f || speed >= 10.f) return pose;
++    const float seconds = std::min(std::min(ms, 80) * 0.001f, 0.14f / speed);
++    return (pose * media::rotationVectorToQuaternion(velocity * seconds)).normalized();
++}
++
++} // namespace android::dap
+-- 
+2.56.1
+

@@ -10,11 +10,12 @@ test -f "$tree/device/motorola/scout/lineage_scout.mk" || {
     echo "Expected a Scout LineageOS tree, check the device branch" >&2
     exit 1
 }
-projects=(packages/apps/Dialer frameworks/base frameworks/native)
+projects=(packages/apps/Dialer frameworks/base frameworks/native frameworks/av)
 patches=(
     packages_apps_Dialer/0001-Dialer-release-recorder-on-unbind.patch
     frameworks_base/0015-Scout-thaw-Photos-provider-on-acquisition.patch
     frameworks_native/0003-libui-check-SMPTE-2094-50-support.patch
+    frameworks_av/0013-AudioFlinger-bounded-DAP-prediction.patch
 )
 pending=()
 for i in "${!projects[@]}"; do
