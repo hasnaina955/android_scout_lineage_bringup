@@ -23,7 +23,7 @@ template <class T> T field(unsigned off) {
   memcpy(&t, obj + off, sizeof(t));
   return t;
 }
-int test(int yaw, int input) {
+int test(int yaw, int input, bool wrapper) {
   setbuf(stdout, nullptr);
   lib = dlopen("/vendor/lib64/libcodec2_soft_ddpdec.so", RTLD_NOW);
   if (!lib) {
@@ -53,6 +53,17 @@ int test(int yaw, int input) {
   if (field<int>(0xc8) != 9)
     return 5;
   int pose[] = {yaw, 0, 0};
+  auto setHT = symbol<int (*)(void *, int, const void *, size_t)>(
+      "_ZN5dolby11Dap2Process10setHTParamEiPKvm");
+  auto render = symbol<int (*)(void *, void *, void *, int)>(
+      "_ZN5dolby11Dap2Process10processQmfEP12clvec_bufferPNS_"
+      "14BufferProviderEi");
+  if (wrapper && yaw != noPose) {
+    int enable = 1;
+    if (setHT(obj, 0x200, &enable, sizeof(enable)) ||
+        setHT(obj, 0x201, pose, sizeof(pose)) || field<int>(0x2e0) != yaw)
+      return 10;
+  }
   auto prep = symbol<int (*)(void *, void *, int, void *, void *, void *, int *,
                              void *, int, int)>("dap_cpdp_prepare_cqmf");
   auto ctx = field<unsigned char *>(0x30);
@@ -91,19 +102,25 @@ int test(int yaw, int input) {
     memset(bins, 0, sizeof(bins));
     bins[2][0][4] = 0.002f;
     buf(provider, pcm, 256);
-    int n = prep(ctx, qmf, field<int>(0x100), nullptr, field<void *>(0x78),
-                 nullptr, yaw == noPose ? nullptr : pose, nullptr, 0, 0);
-    if (n != 2)
-      return 4;
+    if (wrapper) {
+      // Index 6 selects no metadata, matching the direct test below.
+      if (render(obj, qmf, provider, 6) != 0)
+        return 11;
+    } else {
+      int n = prep(ctx, qmf, field<int>(0x100), nullptr, field<void *>(0x78),
+                   nullptr, yaw == noPose ? nullptr : pose, nullptr, 0, 0);
+      if (n != 2)
+        return 4;
+      process(ctx, provider + 8, field<void *>(0x48));
+    }
     if (!k) {
       int matrix[9];
       memcpy(matrix, ctx + 0x1c60, sizeof(matrix));
-      printf("yaw=%d channels=%d matrix", yaw, n);
+      printf("wrapper=%d yaw=%d matrix", wrapper, yaw);
       for (int f : matrix)
         printf(" %d", f);
       puts("");
     }
-    process(ctx, provider + 8, field<void *>(0x48));
     for (int i = 0; i < 512; i++) {
       energy[i % 2] += pcm[i] * pcm[i];
       hash = 31 * hash + pcm[i];
@@ -116,21 +133,22 @@ int test(int yaw, int input) {
     return 6;
   if (yaw == noPose)
     baseline = hash;
-  else if (!yaw && hash != baseline)
+  else if ((wrapper || !yaw) && hash != baseline)
     return 7;
-  else if (yaw == 4096 && energy[0] < 4 * energy[1])
+  else if (!wrapper && yaw == 4096 && energy[0] < 4 * energy[1])
     return 8;
-  else if (yaw == -4096 && energy[1] < 4 * energy[0])
+  else if (!wrapper && yaw == -4096 && energy[1] < 4 * energy[0])
     return 9;
   dlclose(lib);
   return 0;
 }
 int main() {
   for (int input : {0x3f, 0x2d63f})
-    for (int y : {noPose, 0, 4096, -4096}) {
-      memset(obj, 0, sizeof(obj));
-      int rc = test(y, input);
-      if (rc)
-        return rc;
-    }
+    for (bool wrapper : {false, true})
+      for (int y : {noPose, 0, 4096, -4096}) {
+        memset(obj, 0, sizeof(obj));
+        int rc = test(y, input, wrapper);
+        if (rc)
+          return rc;
+      }
 }
