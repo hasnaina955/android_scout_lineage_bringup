@@ -444,6 +444,7 @@ FLAG_APPEND = {
 FORCE_LINES = {
     # Moto Camera 5 and its postprocessing engine (the MTK power interfaces come from source)
     'product/priv-app/MotCamera5/MotCamera5.apk': 'product/priv-app/MotCamera5/MotCamera5.apk;PRESIGNED',
+    'product/priv-app/MotColorTone/MotColorTone.apk': 'product/priv-app/MotColorTone/MotColorTone.apk;PRESIGNED',
     'system/app/MotoSignatureApp/MotoSignatureApp.apk': 'system/app/MotoSignatureApp/MotoSignatureApp.apk;PRESIGNED',
     'system/framework/com.motorola.motosignature.jar': 'system/framework/com.motorola.motosignature.jar',
     'system_ext/lib64/libenginepostproc.moto.so': 'system_ext/lib64/libenginepostproc.moto.so',
