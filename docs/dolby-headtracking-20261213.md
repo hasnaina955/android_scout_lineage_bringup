@@ -51,3 +51,9 @@ The first 60 ms run delivered 3,075 updates in 60 seconds. The listener describe
 The repeat 60 ms trial delivered 3,815 updates over 75 seconds. The listener preferred 60 ms over the matched zero setting and selected it for the next build. Pair AV 0013 with device commit b71f6ba. Keep the Android multichannel predictor at 150 ms. This choice applies to the stereo DAP path on Scout, including other eligible tracked A2DP devices. Only Moto Buds+ were tested.
 
 Caveat for the repeat trial. The service reasserted mode 1 about 8 seconds before the timed run ended. The framework and temporary sender overlapped during that tail. Cleanup left the vendor HT flag off despite advancing framework counters. Cycling mode 0 then 1 restored the normal worker, report 0x1f, and changing htEnable=1 values. Do not reuse the diagnostic helper unattended. Check ownership continuously in future live tests.
+
+## Follow-up during LHDCv5 playback
+
+The listener reported no obvious lag during another 60 seconds at a 10 ms HID request with the normal ROM sender and no prediction helper. The buds sent 5,719 reports. Readback confirmed restoration to 20 ms. Separate four-second audio traces gave median latest callback to DAP send marker delays of 2.54 ms at 10 ms and 2.86 ms at 20 ms (P95 11.12 and 11.52 ms). These are approximate event pairings. They exclude earbud sensing, Bluetooth input, Dolby processing and audio transport. The shorter interval did not show a clear timing advantage.
+
+LHDCv5 was active at 48 kHz. The buds reported 100 ms delay, included in the roughly 116 ms mixer write latency estimate. The 960-frame mixer quantum spans 20 ms. Measure block alignment and Dolby smoothing separately before attributing more delay. The observed 19,240 queued frames precede the global effect and do not add 401 ms to its response to a new pose. Preserve 20 ms sensor request and 60 ms prediction for the next build.
