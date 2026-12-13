@@ -14,6 +14,12 @@ Exit code 0 = all checks passed, 1 = at least one FAIL. WARN does not fail.
 """
 import argparse, os, struct, sys
 
+# Android boot image layouts from system/tools/mkbootimg/include/bootimg/bootimg.h.
+BOOT_V4_HEADER_SIZE = 1584
+BOOT_PAGE_SIZE = 4096
+VENDOR_HEADER_SIZES = {3: 2112, 4: 2128}
+VENDOR_V4_ENTRY_SIZE = 108
+
 ok = True
 def res(level, msg):
     global ok
@@ -43,34 +49,83 @@ def img_size(path):
         return blk_sz * total_blks, True
     return os.path.getsize(path), False
 
+def aligned(size, page):
+    return (size + page - 1) // page * page
+
 def boot_hdr(path):
-    d = open(path, 'rb').read(4096)
-    if d[:8] != b'ANDROID!': return None
-    ks, rs, osv, hs = struct.unpack('<IIII', d[8:24]); hv, = struct.unpack('<I', d[40:44])
+    with open(path, 'rb') as f:
+        d = f.read(BOOT_V4_HEADER_SIZE)
+        length = os.fstat(f.fileno()).st_size
+    if not d: raise ValueError('empty image')
+    if d[:8] != b'ANDROID!': raise ValueError('invalid ANDROID! magic')
+    if len(d) < BOOT_V4_HEADER_SIZE: raise ValueError('truncated v4 boot header')
+    ks, rs, _, hs = struct.unpack_from('<IIII', d, 8)
+    hv, = struct.unpack_from('<I', d, 40)
+    if hv != 4 or hs != BOOT_V4_HEADER_SIZE:
+        raise ValueError(f'invalid boot header (version {hv}, size {hs}, expected v4/{BOOT_V4_HEADER_SIZE})')
+    signature, = struct.unpack_from('<I', d, 1580)
+    # Each section starts on a page boundary. Allow padding and AVB data at the end.
+    end = hs
+    for size in (ks, rs, signature):
+        if size:
+            end = aligned(end, BOOT_PAGE_SIZE) + size
+    if end > length:
+        raise ValueError(f'truncated boot payload (need {end} bytes, got {length})')
     return dict(kernel=ks, ramdisk=rs, header_version=hv)
 
 def vboot_hdr(path):
-    d = open(path, 'rb').read()
-    if d[:8] != b'VNDRBOOT': return None
+    with open(path, 'rb') as f:
+        d = f.read()
+    if not d: raise ValueError('empty image')
+    if d[:8] != b'VNDRBOOT': raise ValueError('invalid VNDRBOOT magic')
+    if len(d) < VENDOR_HEADER_SIZES[3]: raise ValueError('truncated vendor boot header')
     hv, page, kaddr, raddr, vrsize = struct.unpack('<IIIII', d[8:28])
+    if hv not in VENDOR_HEADER_SIZES: raise ValueError(f'unsupported vendor boot header v{hv}')
+    if not page or page & (page - 1): raise ValueError(f'invalid page size {page}')
     cmdline = d[28:2076].split(b'\0')[0].decode()
     tags, = struct.unpack('<I', d[2076:2080])
     hsize, dtbsz = struct.unpack('<II', d[2096:2104]); dtbaddr, = struct.unpack('<Q', d[2104:2112])
+    if hsize != VENDOR_HEADER_SIZES[hv]: raise ValueError(f'invalid vendor header size {hsize}')
+    if len(d) < hsize: raise ValueError('truncated vendor boot header')
+    dtb_offset = aligned(hsize, page) + aligned(vrsize, page)
+    if dtb_offset + dtbsz > len(d):
+        raise ValueError('truncated vendor ramdisk or DTB')
     h = dict(header_version=hv, page=page, kernel_addr=kaddr, ramdisk_addr=raddr, tags_addr=tags,
              dtb_addr=dtbaddr, dtb_size=dtbsz, vendor_ramdisk_size=vrsize, cmdline=cmdline)
     if hv >= 4:
         tsize, tnum, tesz, bcsize = struct.unpack('<IIII', d[2112:2128])
-        al = lambda x: (x + page - 1) // page * page
-        toff = al(hsize) + al(vrsize) + al(dtbsz)
+        if tsize != tnum * tesz or (tnum and tesz != VENDOR_V4_ENTRY_SIZE):
+            raise ValueError('inconsistent vendor ramdisk table dimensions')
+        toff = dtb_offset + aligned(dtbsz, page)
+        boff = toff + aligned(tsize, page)
+        if tsize and toff + tsize > len(d):
+            raise ValueError('truncated vendor ramdisk table')
+        if bcsize and boff + bcsize > len(d):
+            raise ValueError('truncated vendor bootconfig')
         frags = []
         for i in range(tnum):
             e = d[toff + i * tesz:toff + (i + 1) * tesz]
             size, off, typ = struct.unpack('<III', e[:12])
+            if off + size > vrsize:
+                raise ValueError(f'fragment {i} exceeds the vendor ramdisk')
             frags.append((e[12:44].split(b'\0')[0].decode(), typ, size))
         h['fragments'] = frags
-        boff = toff + al(tsize)
         h['bootconfig'] = d[boff:boff + bcsize].decode(errors='replace')
     return h
+
+def read_header(path, parser, *, stock=False):
+    # Missing build outputs were already reported by the partition checks.
+    if not os.path.exists(path):
+        if stock: res('WARN', 'stock vendor_boot.img not found; header comparison skipped')
+        return None
+    try:
+        return parser(path)
+    except (OSError, ValueError) as exc:
+        if stock:
+            res('WARN', f'stock vendor_boot.img: {exc}; header comparison skipped')
+        else:
+            res('FAIL', f'{os.path.basename(path)}: {exc}')
+        return None
 
 def vbmeta_flags(path):
     d = open(path, 'rb').read(256)
@@ -99,28 +154,28 @@ def main():
             res('WARN', f'{name}.img built but the device has no {name} partition (will not be flashed)')
 
     # 2. boot headers
-    b = boot_hdr(I('boot.img')) if os.path.exists(I('boot.img')) else None
+    b = read_header(I('boot.img'), boot_hdr)
     if b:
-        res('PASS' if b['header_version'] == 4 else 'FAIL', f"boot.img header v{b['header_version']} (stock 4)")
+        res('PASS', f"boot.img header v{b['header_version']} (stock 4)")
         res('PASS' if b['kernel'] > 0 and b['ramdisk'] == 0 else 'FAIL', f"boot.img kernel-only (kernel {b['kernel']}, ramdisk {b['ramdisk']})")
-    ib = boot_hdr(I('init_boot.img')) if os.path.exists(I('init_boot.img')) else None
+    ib = read_header(I('init_boot.img'), boot_hdr)
     if ib:
-        res('PASS' if ib['header_version'] == 4 else 'FAIL', f"init_boot.img header v{ib['header_version']} (stock 4)")
+        res('PASS', f"init_boot.img header v{ib['header_version']} (stock 4)")
         res('PASS' if ib['kernel'] == 0 and ib['ramdisk'] > 0 else 'FAIL', f"init_boot.img ramdisk-only (ramdisk {ib['ramdisk']})")
-    vb = vboot_hdr(I('vendor_boot.img')) if os.path.exists(I('vendor_boot.img')) else None
+    vb = read_header(I('vendor_boot.img'), vboot_hdr)
     svb_path = os.path.join(a.stock_dir, 'vendor_boot.img')
-    svb = vboot_hdr(svb_path) if os.path.exists(svb_path) else None
+    svb = read_header(svb_path, vboot_hdr, stock=True)
     if vb and svb:
         for k in ('header_version', 'page', 'kernel_addr', 'ramdisk_addr', 'tags_addr', 'dtb_addr'):
             res('PASS' if vb[k] == svb[k] else 'FAIL', f'vendor_boot {k}: {vb[k]:#x} (stock {svb[k]:#x})')
+    if vb:
         res('PASS' if vb['dtb_size'] > 0 else 'FAIL', f"vendor_boot DTB present ({vb['dtb_size']} bytes)")
         res('PASS' if 'bootopt=64S3,32N2,64N2' in vb['cmdline'] else 'FAIL', f"vendor_boot cmdline '{vb['cmdline']}'")
         names = [f[0] for f in vb.get('fragments', [])]
-        res('PASS' if len(names) >= 2 else 'WARN', f'vendor_boot ramdisk fragments: {vb.get("fragments")} (stock {svb.get("fragments")})')
+        stock_info = f' (stock {svb.get("fragments")})' if svb else ''
+        res('PASS' if len(names) >= 2 else 'WARN', f'vendor_boot ramdisk fragments: {vb.get("fragments")}{stock_info}')
         bc = vb.get('bootconfig', '')
         res('FAIL' if 'androidboot.selinux=permissive' in bc else 'PASS', 'vendor_boot SELinux bootconfig')
-    elif not svb:
-        res('WARN', 'stock vendor_boot.img not found; header comparison skipped')
 
     # 3. vbmeta flags (bit0 hashtree disabled, bit1 verification disabled)
     for name in ('vbmeta', 'vbmeta_system'):
