@@ -25,6 +25,8 @@ Kernel source: [MotorolaMobilityLLC/kernel-mtk](https://github.com/MotorolaMobil
 
 ## Building LineageOS 24.0
 
+For the December 13 candidate series, see [Scout UX patches and validation](docs/scout-ux-20261213.md). The manifest does not include these three local changes.
+
 ```bash
 repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
 mkdir -p .repo/local_manifests

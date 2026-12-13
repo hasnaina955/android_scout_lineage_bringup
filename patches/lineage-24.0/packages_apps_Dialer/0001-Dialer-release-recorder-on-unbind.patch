@@ -1,0 +1,65 @@
+From 6de5e6bacdb7174ee99096092e8e22da6684d6b4 Mon Sep 17 00:00:00 2001
+From: Scout ROM <scout@localhost>
+Date: Sun, 13 Dec 2026 15:41:48 +0530
+Subject: [PATCH] Dialer: release recorder Binder and progress callbacks on
+ unbind
+
+The recorder runs in com.android.incallui. A normal unbind leaves the proxy accessible to the next call-list change, even after the process freezes. Drop the proxy and pending progress work on teardown, and retry failed binds on the next active call.
+---
+ .../android/incallui/call/CallRecorder.java   | 20 ++++++++++++++-----
+ 1 file changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/java/com/android/incallui/call/CallRecorder.java b/java/com/android/incallui/call/CallRecorder.java
+index 8388d75..6b5211e 100644
+--- a/java/com/android/incallui/call/CallRecorder.java
++++ b/java/com/android/incallui/call/CallRecorder.java
+@@ -72,7 +72,9 @@ public class CallRecorder implements CallList.Listener {
+   private final ServiceConnection connection = new ServiceConnection() {
+     @Override
+     public void onServiceConnected(ComponentName name, IBinder service) {
+-      CallRecorder.this.service = ICallRecorderService.Stub.asInterface(service);
++      if (initialized) {
++        CallRecorder.this.service = ICallRecorderService.Stub.asInterface(service);
++      }
+     }
+ 
+     @Override
+@@ -117,15 +119,21 @@ public class CallRecorder implements CallList.Listener {
+   private void initialize() {
+     if (isEnabled() && !initialized) {
+       Intent serviceIntent = new Intent(context, CallRecorderService.class);
+-      context.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
+-      initialized = true;
++      initialized = context.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
++      if (!initialized) {
++        context.unbindService(connection);
++      }
+     }
+   }
+ 
+   private void uninitialize() {
+     if (initialized) {
+-      context.unbindService(connection);
++      // Normal unbind does not deliver onServiceDisconnected. A later call
++      // must not query a cached (possibly frozen) recorder through this proxy.
+       initialized = false;
++      service = null;
++      handler.removeCallbacks(updateRecordingProgressTask);
++      context.unbindService(connection);
+     }
+   }
+ 
+@@ -294,7 +302,9 @@ public class CallRecorder implements CallList.Listener {
+           l.onRecordingTimeProgress(elapsed);
+         }
+       }
+-      handler.postDelayed(this, UPDATE_INTERVAL);
++      if (initialized) {
++        handler.postDelayed(this, UPDATE_INTERVAL);
++      }
+     }
+   };
+ 
+-- 
+2.56.1
+
