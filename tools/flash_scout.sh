@@ -125,10 +125,16 @@ first)
 update)
     IMG=${ARGS[0]:?image_dir}; LIST=("${ARGS[@]:1}")
     [ ${#LIST[@]} -gt 0 ] || die "name the images to flash"
+    BOOT_IMAGES=()
     for n in "${LIST[@]}"; do
         case "$ALLOWED" in *" $n "*) ;; *) die "$n is not an allowed partition" ;; esac
         [ -f "$IMG/$n.img" ] || die "$IMG/$n.img missing"
+        case "$n" in boot|init_boot|vendor_boot) BOOT_IMAGES+=("$n") ;; esac
     done
+    if [ ${#BOOT_IMAGES[@]} -gt 0 ]; then
+        python3 "$(dirname "$0")/preflash_check.py" "$IMG" --boot-only "${BOOT_IMAGES[@]}" \
+            | tee -a "$LOG" || die "preflash_check failed"
+    fi
     need_fbd=0; for n in "${LIST[@]}"; do case " ${LOGICAL[*]} " in *" $n "*) need_fbd=1 ;; esac; done
     # files hot-pushed with hotpush.sh live in an overlayfs upper dir that would shadow the new
     # images; "adb enable-verity" tears the overlays down (our vbmeta disables verity again)
