@@ -4,7 +4,7 @@ set -e
 bash "$(dirname "$0")/fixbuild.sh"
 out=${OUT_DIR:-out}
 out="$out/target/product/scout"
-[[ "$out" = /* ]] || out="$HOME/android/lineage/$out"
+[[ "$out" = /* ]] || out="${SRC:-$HOME/android/lineage}/$out"
 set -- "$out"/lineage-*-scout.zip
 [[ $# == 1 && -f "$1" ]]
 zip=$1
@@ -13,6 +13,7 @@ mkdir -p "$release_dir"
 rm -f "$release_dir"/lineage-*-scout*.zip "$release_dir/SHA256SUMS"
 filename=$(basename "$zip")
 cp "$zip" "$release_dir/$filename"
+cp "$out/scout-resolved.xml" "$release_dir/"
 for partition in boot init_boot vendor_boot dtbo vbmeta; do
   cp "$out/$partition.img" "$release_dir/"
 done

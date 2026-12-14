@@ -1,50 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Local manifest for scout (Motorola Edge 60 Fusion) on LineageOS 24.0.
-  Copy to .repo/local_manifests/scout.xml after
-    repo init (LineageOS lineage-24.0, with the git-lfs option, see README)
-
-  The kernel and vendor repos are private: give repo/git a GitHub token
-  (e.g. `gh auth setup-git`) before syncing.
--->
+<!-- Install under .repo/local_manifests, sync, then run tools/prepare_scout.py. -->
 <manifest>
   <remote name="scout" fetch="https://github.com/motorola-scout/" />
   <remote name="mtg" fetch="https://gitlab.com/MindTheGapps/" />
-
   <!-- Device -->
-  <project path="device/motorola/scout" name="android_device_motorola_scout" remote="scout" revision="lineage-24.0" />
-  <project path="device/motorola/scout-kernel" name="android_device_motorola_scout-kernel" remote="scout" revision="lineage-24.0" />
-  <project path="vendor/motorola/scout" name="proprietary_vendor_motorola_scout" remote="scout" revision="lineage-24.0" />
-
+  <project path="device/motorola/scout" name="android_device_motorola_scout" remote="scout" revision="048e442007f0a0db383a53218e12514623ad285a" upstream="refs/heads/lineage-24.0" />
+  <project path="device/motorola/scout-kernel" name="android_device_motorola_scout-kernel" remote="scout" revision="e57cdde84d971a7d377a6683752434489ff706ae" upstream="refs/heads/lineage-24.0" />
+  <project path="vendor/motorola/scout" name="proprietary_vendor_motorola_scout" remote="scout" revision="52b7685070cd954da267696ece86d3a10f070220" upstream="refs/heads/lineage-24.0" />
   <!-- Shared LineageOS MediaTek / Motorola repos (same as lyriq) -->
-  <project path="device/mediatek/sepolicy_vndr" name="LineageOS/android_device_mediatek_sepolicy_vndr" remote="github" revision="lineage-24.0" />
-  <project path="hardware/mediatek" name="android_hardware_mediatek" remote="scout" revision="lineage-24.0-scout-integrity" />
-  <project path="hardware/motorola" name="LineageOS/android_hardware_motorola" remote="github" revision="lineage-24.0" />
-
+  <project path="device/mediatek/sepolicy_vndr" name="LineageOS/android_device_mediatek_sepolicy_vndr" remote="github" revision="aacc03795d57bf9949e090f5c32123f427627982" upstream="refs/heads/lineage-24.0" />
+  <project path="hardware/mediatek" name="android_hardware_mediatek" remote="scout" revision="da8850afdbac0d976bbed53be981ac61f37cd5ea" upstream="refs/heads/lineage-24.0-scout-integrity" />
+  <project path="hardware/motorola" name="LineageOS/android_hardware_motorola" remote="github" revision="4fcb1704f4c7fbec704a16386c6f4dfc7c1583fa" upstream="refs/heads/lineage-24.0" />
   <!-- Patched Scout platform repos -->
   <remove-project name="LineageOS/android_frameworks_av" />
-  <project path="frameworks/av" name="android_frameworks_av" remote="scout" revision="lineage-24.0-scout-20261205" />
+  <project path="frameworks/av" name="android_frameworks_av" remote="scout" revision="6d23168c92022e3685f2693c7e38f5724f68cc86" upstream="refs/heads/lineage-24.0-scout-20261205" />
   <remove-project name="LineageOS/android_frameworks_base" />
-  <project path="frameworks/base" name="android_frameworks_base" remote="scout" revision="lineage-24.0-scout-integrity" />
+  <project path="frameworks/base" name="android_frameworks_base" remote="scout" revision="7a6d4caafa209a15938b5624f5c40043e44a6d30" upstream="refs/heads/lineage-24.0-scout-integrity" />
   <remove-project name="LineageOS/android_packages_apps_Launcher3" />
-  <project path="packages/apps/Launcher3" name="android_packages_apps_Launcher3" remote="scout" revision="lineage-24.0-scout-20261205" />
-
+  <project path="packages/apps/Launcher3" name="android_packages_apps_Launcher3" remote="scout" revision="37f80cf000b6b16e0ad32c33850373dec8731952" upstream="refs/heads/lineage-24.0-scout-20261205" />
   <!-- Play Integrity and appcompat integration -->
   <remove-project name="LineageOS/android_system_core" />
-  <project path="system/core" name="android_system_core" remote="scout" revision="lineage-24.0-scout-integrity" />
+  <project path="system/core" name="android_system_core" remote="scout" revision="84441303320ed9303d33d0db23b779e8c2e97612" upstream="refs/heads/lineage-24.0-scout-integrity" />
   <remove-project name="LineageOS/android_packages_apps_Settings" />
-  <project path="packages/apps/Settings" name="android_packages_apps_Settings" remote="scout" revision="lineage-24.0-scout-integrity" />
+  <project path="packages/apps/Settings" name="android_packages_apps_Settings" remote="scout" revision="ac13a9496269c759d28c04877d826f53b9adda2c" upstream="refs/heads/lineage-24.0-scout-integrity" />
   <remove-project name="LineageOS/android_device_lineage_sepolicy" />
-  <project path="device/lineage/sepolicy" name="android_device_lineage_sepolicy" remote="scout" revision="lineage-24.0-scout-integrity" />
+  <project path="device/lineage/sepolicy" name="android_device_lineage_sepolicy" remote="scout" revision="e34c2e777fa7d3c036429da0f4520b33c8d1672a" upstream="refs/heads/lineage-24.0-scout-integrity" />
   <remove-project name="LineageOS/android_vendor_lineage" />
-  <project path="vendor/lineage" name="android_vendor_lineage" remote="scout" revision="lineage-24.0-scout-integrity" />
-
-  <!-- Scout Drop (AirDrop-compatible sharing); built only with SCOUT_SCOUTDROP=true.
+  <project path="vendor/lineage" name="android_vendor_lineage" remote="scout" revision="aca990215179ea1e2fb25d684f9d7e6bc76a3211" upstream="refs/heads/lineage-24.0-scout-integrity" />
+  <!-- Scout Drop (AirDrop-compatible sharing); enabled by default.
        Daemon/driver sources: motorola-scout/owly (branch scoutdrop) and
        motorola-scout/android_kernel_modules_wlan_core_gen4m (branch scoutdrop); their
        binaries ship prebuilt in vendor/motorola/scout/scoutdrop. -->
-  <project path="packages/apps/ScoutDrop" name="android_packages_apps_ScoutDrop" remote="scout" revision="lineage-24.0" />
-
+  <project path="packages/apps/ScoutDrop" name="android_packages_apps_ScoutDrop" remote="scout" revision="914794b0990ef8b2155c5415c6a567583b2a0193" upstream="refs/heads/lineage-24.0" />
   <!-- Google apps (MindTheGapps, Android 17); only used with SCOUT_GAPPS=true -->
-  <project path="vendor/gapps" name="vendor_gapps" remote="mtg" revision="cinnamonbun" clone-depth="1" />
+  <project path="vendor/gapps" name="vendor_gapps" remote="mtg" revision="bfa45ac32a845d5fa429e652bcd7f97cb9154527" clone-depth="1" upstream="refs/heads/cinnamonbun" />
+  <extend-project name="LineageOS/android_frameworks_native" path="frameworks/native" revision="2366c0f273df2d37a667e96c1c267d3459bf4568" upstream="refs/heads/lineage-24.0" />
+  <extend-project name="LineageOS/android_hardware_google_pixel" path="hardware/google/pixel" revision="8bd3c71cf2be40cfbe8f5a4b9bf5574ee9fbc624" upstream="refs/heads/lineage-24.0" />
+  <extend-project name="LineageOS/android_lineage-sdk" path="lineage-sdk" revision="7c63fd71b71f3e7b8e3ca2c872577ef4efdcb069" upstream="refs/heads/lineage-24.0" />
+  <extend-project name="LineageOS/android_packages_apps_Dialer" path="packages/apps/Dialer" revision="f09a1cd566779c1aaee83a9e45ebae0b64addf87" upstream="refs/heads/lineage-24.0" />
+  <extend-project name="LineageOS/android_packages_modules_Bluetooth" path="packages/modules/Bluetooth" revision="c5517a65a822b6ae525bcac632d1c5e7085bec26" upstream="refs/heads/lineage-24.0" />
 </manifest>

@@ -1,7 +1,10 @@
 #!/bin/bash
 # Stage the already-built OTA + images (release.sh minus the rebuild).
 set -e
-out=$HOME/android/lineage/out/target/product/scout
+src=${SRC:-$HOME/android/lineage}
+out=${OUT_DIR:-out}/target/product/scout
+[[ "$out" = /* ]] || out="$src/$out"
+python3 "$(dirname "$0")/../check_scout_product.py" "$src" "$out"
 set -- "$out"/lineage-*-scout.zip; [[ $# == 1 && -f "$1" ]]; zip=$1
 d=$HOME/release/gapps; mkdir -p "$d"; rm -f "$d"/lineage-*-scout*.zip "$d/SHA256SUMS"
 f=$(basename "$zip"); cp "$zip" "$d/$f"

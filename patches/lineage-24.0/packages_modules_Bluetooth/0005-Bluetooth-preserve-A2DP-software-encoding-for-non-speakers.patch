@@ -65,7 +65,7 @@ diff --git a/system/btif/src/btif_a2dp_source.cc b/system/btif/src/btif_a2dp_sou
 index d9a1402..41ee60a 100644
 --- a/system/btif/src/btif_a2dp_source.cc
 +++ b/system/btif/src/btif_a2dp_source.cc
-@@ -46,18 +46,21 @@
+@@ -46,19 +46,22 @@
  #include "btif_av_co.h"
  #include "btif_common.h"
  #include "btif_hf.h"
@@ -78,6 +78,7 @@ index d9a1402..41ee60a 100644
  #include "osi/include/fixed_queue.h"
 +#include "osi/include/properties.h"
  #include "osi/include/wakelock.h"
+ #include "stack/include/a2dp_aac.h"
  #include "stack/include/a2dp_api.h"
  #include "stack/include/a2dp_codec_api.h"
  #include "stack/include/a2dp_sbc_constants.h"
@@ -121,7 +122,7 @@ index d9a1402..41ee60a 100644
 +            .force_software_encoding = force_software_encoding_for_peer(peer_address),
      };
      a2dp_codec_config->copyOutOtaCodecConfig(config.codec_specific_information_elements);
- 
+     if (a2dp_codec_config->codecIndex() == BTAV_A2DP_CODEC_INDEX_SOURCE_AAC) {
 -- 
 2.56.1
 

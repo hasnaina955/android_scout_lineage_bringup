@@ -1,6 +1,10 @@
 #!/bin/bash
 # Compile the assembled user system and recovery policy with neverallows enabled.
-cd ~/android/lineage || exit 1
+hub=$(cd "$(dirname "$0")/../.." && pwd) || exit 1
+cd "${SRC:-$HOME/android/lineage}" || exit 1
+mkdir -p ~/scout_build || exit 1
+export SCOUT_SCOUTDROP=true
+python3 "$hub/tools/prepare_scout.py" "$PWD" --apply || exit 1
 unset WITH_ADB_INSECURE SELINUX_IGNORE_NEVERALLOWS
 export SCOUT_GAPPS=true
 if source build/envsetup.sh >/dev/null && breakfast scout user &&

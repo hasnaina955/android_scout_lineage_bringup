@@ -16,7 +16,7 @@ In a live snapshot, AudioTrack held 19,240 ready frames at 48 kHz (401 ms) and r
 
 ## AV 0013 trial
 
-Apply with tools/scout-ux-patches.sh to a clean Scout baseline including AV 0007. Build and boot the result first. This property has no effect on the December 6 ROM.
+The standard Scout preparation step applies AV 0013 to the pinned AV fork. Build and boot the result first. This property has no effect on the December 6 ROM.
 
 ```sh
 adb -d shell setprop sys.audio.dap_prediction_ms 60
@@ -131,3 +131,19 @@ adb -d shell 'dumpsys bluetooth_manager | grep -E "^    (mCodecConfig:|Delay Rep
 adb -d shell 'atrace -t 4 -b 8192 audio | grep "DAP head pose"' > aac.trace
 python3 tools/qmf/pose-timing.py aac.trace
 ```
+
+## Deployment on the December 6 phone build
+
+KernelSU module `scout_qmf` bind-mounts the candidate decoder at boot. Its
+`post-fs-data.sh` checks the device codename and both decoder digests, then
+applies the stock SELinux file label before mounting. The module is stored in
+`/data/adb/modules/scout_qmf`. A different base decoder is skipped, so the
+module can coexist with a future ROM that already includes the fixup.
+
+To roll back the module, disable Scout Dolby DD+ QMF pose forwarding in the
+KernelSU manager and reboot. From a root ADB shell the equivalent is
+`/data/adb/ksud module disable scout_qmf` followed by a reboot.
+
+After reboot, the Dolby Codec2 service mapped the patched library and the
+installed-path QMF test passed. A silent MediaCodec check decoded 12 E-AC-3
+buffers to two channels through the running Dolby service.

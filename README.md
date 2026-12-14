@@ -11,36 +11,50 @@ MediaTek Dimensity 7400 / `mt6878`) on stock firmware **A171VCH.41-15**.
 | Repository | Path in the source tree | Visibility | What |
 |---|---|---|---|
 | [android_device_motorola_scout](https://github.com/motorola-scout/android_device_motorola_scout) | `device/motorola/scout` | public | Device tree: board/product config, sepolicy, init, overlays, VINTF, blob lists, extract-utils scripts |
-| [android_device_motorola_scout-kernel](https://github.com/motorola-scout/android_device_motorola_scout-kernel) | `device/motorola/scout-kernel` | private | Stock prebuilt GKI kernel, `boot.img`, DTB, DTBO, modules, `vendor_dlkm`/`system_dlkm` images |
+| [android_device_motorola_scout-kernel](https://github.com/motorola-scout/android_device_motorola_scout-kernel) | `device/motorola/scout-kernel` | private | Certified r33 GKI kernel, `boot.img`, DTB, DTBO, modules, `vendor_dlkm`/`system_dlkm` images |
 | [proprietary_vendor_motorola_scout](https://github.com/motorola-scout/proprietary_vendor_motorola_scout) | `vendor/motorola/scout` | private | Vendor blobs + A/B firmware images (Git LFS for files over 95 MB) |
-| [android_frameworks_base](https://github.com/motorola-scout/android_frameworks_base) `lineage-24.0-scout` | `frameworks/base` | public fork | Optical UDFPS (Moto panel illumination, pointer events, zero-tap wake), Moto Dolby AudioService methods |
-| [android_frameworks_av](https://github.com/motorola-scout/android_frameworks_av) `lineage-24.0-scout` | `frameworks/av` | public fork | Dolby DAP / spatializer handling, A2DP spatializer handoff, head pose forwarding |
-| [android_packages_apps_Launcher3](https://github.com/motorola-scout/android_packages_apps_Launcher3) `lineage-24.0-scout` | `packages/apps/Launcher3` | public fork | Home settings scrolling fix |
+| [android_frameworks_base](https://github.com/motorola-scout/android_frameworks_base) | `frameworks/base` | public fork | Optical UDFPS (Moto panel illumination, pointer events, zero-tap wake), Moto Dolby AudioService methods |
+| [android_frameworks_av](https://github.com/motorola-scout/android_frameworks_av) | `frameworks/av` | public fork | Dolby DAP / spatializer handling, A2DP spatializer handoff, head pose forwarding |
+| [android_packages_apps_Launcher3](https://github.com/motorola-scout/android_packages_apps_Launcher3) | `packages/apps/Launcher3` | public fork | Home settings scrolling fix |
+| [android_packages_apps_ScoutDrop](https://github.com/motorola-scout/android_packages_apps_ScoutDrop) | `packages/apps/ScoutDrop` | public | Privileged sharing app enabled by default |
 | this repo | — | public | Local manifest, patch series, tools, build scripts, docs, install guide |
 
-Shared, unmodified upstream repos: LineageOS `hardware/mediatek`, `hardware/motorola`,
-`device/mediatek/sepolicy_vndr` (`lineage-24.0`), and MindTheGapps `vendor/gapps` (`cinnamonbun`).
-Kernel source: [MotorolaMobilityLLC/kernel-mtk](https://github.com/MotorolaMobilityLLC/kernel-mtk), tag `MMI-A171VCH.41-15`
-(the build uses the stock prebuilt kernel, unmodified).
+The [release manifest](manifest/scout.xml) and [patch selection](tools/prepare_scout.py)
+on `main` define the Scout build. They pin the 20 Scout inputs, including the MediaTek,
+Settings, system, sepolicy and vendor forks, ScoutDrop and MindTheGapps. The other
+LineageOS projects follow lineage-24.0. See the [release checklist](docs/scout-next-20261214.md)
+and [kernel notes](docs/scout-gki-r33.md).
 
 ## Building LineageOS 24.0
 
-For the December 13 candidate series, see [Scout UX patches and validation](docs/scout-ux-20261213.md). The manifest does not include these three local changes.
+Run from this hub checkout on a build host with repo, Git LFS, ccache and Android
+build dependencies. Use a dedicated Android tree. Sync detaches projects at their
+manifest revisions. Keep development work on named branches before syncing.
+Set an absolute SRC if the Android root differs from ~/android/lineage.
 
 ```bash
-repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
-mkdir -p .repo/local_manifests
-curl -o .repo/local_manifests/scout.xml \
-  https://raw.githubusercontent.com/motorola-scout/android_scout_lineage_bringup/main/manifest/scout.xml
-gh auth setup-git            # the kernel and vendor repos are private
-repo sync -c -j$(nproc)
-
-unset WITH_ADB_INSECURE
-export SCOUT_GAPPS=true
-source build/envsetup.sh
-breakfast scout user
-m installclean && mka bacon
+gh auth setup-git
+export SRC="$HOME/android/lineage"
+bash tools/server_fetch_all.sh
+python3 tools/prepare_scout.py "$SRC"        # verify without applying
+python3 tools/test_scout_ux.py "$SRC"
+# Once the existing signing keys are provisioned:
+bash tools/build_server/release.sh
 ```
+
+The sync and build scripts use the same preparation step. It validates the
+vendor LFS files and ScoutDrop checksums, then applies 15 patches in eight
+projects. They cover DAP prediction, Photos, display and HDR, USB, torch,
+charging, LiveDisplay, Dialer and Bluetooth. It compares the resulting Git
+trees on repeat runs. A bare repo sync alone does not apply these patches.
+After updating any project, review its SHA and upstream in the manifest
+and recheck the series. Never run the full porting series over the Scout forks.
+
+The release script enables ScoutDrop and GApps, checks the assembled product
+and saves the resolved repo manifest alongside the release. Reproduce the
+Scout patch commits using the same hub revision and pinned inputs. The
+resolved manifest includes local patch commits and is an audit record.
+Inspect the final OTA and test it on hardware before publication.
 
 Release builds are signed with your own keys in `vendor/lineage-priv/keys` (never committed;
 see the LineageOS "Signing builds" wiki). Keep the same keys for every build, or OTA updates over an
@@ -54,7 +68,7 @@ fastboot images and `SHA256SUMS`.
   `tools/apply_patches.sh <source-tree>` (runs `git am -3` on `patches/lineage-24.0/<repo>/`).
 - Rename `lineage_scout.mk` / `AndroidProducts.mk` and the `vendor/lineage` includes to the ROM's product
   makefile conventions.
-- No blob access? Regenerate both private repos from the stock fastboot zip:
+- No blob access? The stock fastboot zip supplies a fallback only. It lacks the r33, CMDQ and ScoutDrop changes:
   - kernel: `tools/extract_stock_prebuilts.sh <stock.zip> device/motorola/scout` (writes `prebuilts/`, which
     the device tree uses when `device/motorola/scout-kernel` is missing)
   - vendor: `(cd device/motorola/scout && ./extract-files.py /path/to/dump-copy)`. extract-files rearranges
@@ -67,8 +81,8 @@ fastboot images and `SHA256SUMS`.
 | Path | What |
 |---|---|
 | `manifest/scout.xml` | Local manifest for all repos above |
-| `patches/lineage-24.0/` | `git format-patch` series of every platform change (same commits as the forks) |
-| `patches/*.patch` | Kernel manifest patches from the 23.2 Kleaf work (unused on 24.0) |
+| `patches/lineage-24.0/` | `git format-patch` series for platform ports and Scout preparation |
+| `patches/*.patch` | Kernel changes including the MT6878 CMDQ source diff |
 | `tools/build_server/` | `build.sh` (user OTA), `release.sh` (signed GApps user OTA and images), `images.sh` (images only) |
 | `tools/` | Prebuilt/blob extraction, blob-list generator, flashing helpers, AWS build server access |
 | `docs/` | Status, findings, roadmap |
@@ -80,7 +94,7 @@ SSH keys (`*.pem`), signing keys (`vendor/lineage-priv`), `*.img` in this repo, 
 
 ## Target
 
-- **ROM:** LineageOS 24.0 (`lineage_scout-userdebug`)
+- **ROM:** LineageOS 24.0 (`lineage_scout-user`)
 - **Stock firmware:** `A171VCH.41-15` (`XT2503-2`, RETIN); vendor is an Android 14 HAL build (board API 34)
 - **Platform:** MediaTek mt6878, 64-bit only, GKI 6.1, Virtual A/B, dynamic partitions (erofs)
 

@@ -1,29 +1,17 @@
 # Scout GKI r33 engineering candidate
 
-Local kernel prebuilt branch `scout-gki-r33` at
-`bc8062c329a5bc78059bed3acac7901840b0d4ee` is based on
-`84d56e27dc82f25a47a1ca81f04d1a842795562a`. The December 13 OTA uses the
-stock vendor_dlkm image. Its SHA-256 matches the parent kernel repository.
-The optional ScoutDrop image was evaluated separately from vendor revision
-`52b7685070cd954da267696ece86d3a10f070220`.
+The manifest pins kernel repository commit e57cdde. This includes the paired
+r33 kernel and system_dlkm from bc8062c plus the rebuilt CMDQ module. The
+r29 control remains at 84d56e2. The device tree selects the ScoutDrop WLAN
+image from vendor 52b7685 by default. No bundle or local checkout override
+is needed. Preserve vendor and boot security dates. Check dynamic partition
+and snapshot space during OTA generation.
 
-## Build integration
-
-In a clean Lineage 24.0 tree after repo sync, transfer the incremental
-`scout-gki-r33.bundle` to the tree root. The kernel project needs the parent
-commit above. Run from the Android root before building and signing the OTA.
-
-```sh
-git -C device/motorola/scout-kernel bundle verify "$PWD/scout-gki-r33.bundle"
-git -C device/motorola/scout-kernel fetch "$PWD/scout-gki-r33.bundle" refs/heads/scout-gki-r33
-git -C device/motorola/scout-kernel switch --detach bc8062c329a5bc78059bed3acac7901840b0d4ee
-```
-
-The device tree already consumes these files. Repo sync can reset this selection.
-Keep the release manifest on its existing revision until qualification.
-Use the parent commit for an r29 control build. Preserve the vendor and boot
-security dates. The new system_dlkm costs 4,030,464 additional bytes.
-Check final dynamic partition allocation and snapshot space during OTA generation.
+The module was built from Motorola device modules with
+[the CMDQ patch](../patches/scout-mt6878-cmdq.patch). Its stripped build ID
+matches the build output. Against r33 and ScoutDrop the updated audit found
+9,926 early, 10,471 recovery and 28,808 normal imports with zero conflicts.
+The table below records the earlier control with the stock CMDQ module.
 
 ## Inputs and checks
 

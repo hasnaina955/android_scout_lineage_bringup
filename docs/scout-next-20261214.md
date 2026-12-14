@@ -22,16 +22,15 @@ audio path used by Apple Music.
 
 ## Next build in dependency order
 
-1. Start with scout-next-20261214, combining UX a5c3c41 and main 1a75856.
-   Use manifest/scout.xml including the Scout framework, core, Settings,
-   policy, vendor/lineage and MediaTek branches. Preserve GApps, signing
-   identity and OTA continuity. Record resolved revisions before building.
-2. Stage the local r33 bundle at bc8062c per [kernel notes](scout-gki-r33.md).
-   The manifest alone selects the older parent. Ship matched boot and
-   system_dlkm, retain Motorola firmware and check the ScoutDrop WLAN image.
-   Only include the CMDQ duplicate registration and mailbox fix after a
-   matching module rebuild, import checks and vendor_boot validation.
-3. Use device a6f52ec, vendor 52b7685 and ScoutDrop c2f0752. Keep ScoutDrop
+1. Use the bring-up hub's main branch. Run tools/server_fetch_all.sh from the
+   hub to sync the pinned projects and prepare the source tree. Retain the
+   existing GApps, release keys and OTA identity. The hub includes both the
+   UX changes and the previously omitted platform forks.
+2. The pinned kernel e57cdde contains r33, its paired system_dlkm and the
+   rebuilt CMDQ module. No local bundle or manual swap is required. Check
+   vendor_boot and recovery, camera, display and the four CMDQ proc entries.
+   See [kernel notes](scout-gki-r33.md).
+3. Use device 048e442, vendor 52b7685 and ScoutDrop 914794b. Keep ScoutDrop
    enabled. Include the privileged app, radio queue, send/receive lifecycle
    fixes, daemon, helpers, init, configs, group and permission mappings,
    SELinux policy and patched vendor_dlkm. Verify discovery, send, receive,
@@ -39,8 +38,8 @@ audio path used by Apple Music.
 4. Retain 90 Hz, lock screen fingerprint clearance, small AOD clock and
    burn-in movement. Include PowerHAL panel queries, mount-aware UFS read-ahead
    and release of expedited RCU after boot. Compare frame pacing and idle drain.
-5. Apply tools/scout-ux-patches.sh to the synced tree after checking for
-   conflicts. Verify Dialer recorder cleanup on unbind, Photos provider thaw,
+5. Confirm preparation completed for all eight patch targets. Verify
+   Dialer recorder cleanup on unbind, Photos provider thaw,
    the SMPTE 2094-50 capability check and bounded DAP prediction. Keep
    MotColorTone for Natural and Signature. Test calls, camera-to-gallery
    transitions, actual HDR playback and both color modes.
@@ -56,5 +55,6 @@ audio path used by Apple Music.
    hardware behavior and rollback readiness. Keep platform and vendor patch
    dates separate. Publish only the verified artifact.
 
-The branch combines bring-up sources. It does not by itself stage the local
-kernel bundle, apply platform patches or produce an OTA.
+The [build instructions](../README.md) describe the shared release path.
+The assembled product check runs before staging. Final OTA inspection and
+hardware qualification remain separate.
