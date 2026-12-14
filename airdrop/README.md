@@ -1,8 +1,8 @@
 # AWDL / AirDrop on scout (MediaTek gen4m Wi-Fi)
 
-## Where everything lives (Scout Drop, 2026-12-05)
+## ScoutDrop component map
 
-Scout Drop ships in the ROM as an opt-in system_ext feature (`SCOUT_SCOUTDROP=true`, on in release 20261205).
+The current device tree enables ScoutDrop by default. The [release checklist](../docs/release.md) covers the privileged app, daemon, WLAN image and policy. Older builds can lack these pieces.
 
 | Piece | Repository | Branch |
 |---|---|---|
@@ -13,7 +13,9 @@ Scout Drop ships in the ROM as an opt-in system_ext feature (`SCOUT_SCOUTDROP=tr
 | Pinned reproducible build, patch series, vendor_dlkm builder | this directory: `build.sh`, `scoutdrop.lock`, `patches/`, `tools/` | `main` |
 | Research notes | `docs/AIRDROP_KNOWLEDGE.md`, `docs/HANDOFF.md`, `INCLUSION_PLAN.md` | `main` |
 
-The sections below are the original bring-up log.
+## Historical experiments
+
+The sections below record early experiments. Use the [component build guide](BUILDING.md) for source work.
 
 This is experimental work to bring up Apple Wireless Direct Link (AWDL) on the Moto Edge 60 Fusion. The
 goal is AirDrop with Macs and iPhones, using [owl](https://github.com/seemoo-lab/owl) for AWDL and

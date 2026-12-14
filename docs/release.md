@@ -2,7 +2,7 @@
 
 Target Motorola Edge 60 Fusion (scout), LineageOS 24.0. PixelOS is deferred as a ROM. Keep the previously ported framework changes. Morphy and server provisioning are out of scope.
 
-## What the phone runs
+## Installed comparison build · December 14 capture
 
 Slot A reports 24.0-20261213-UNOFFICIAL-scout, platform patch 2026-12-01,
 vendor patch 2026-10-01. The live kernel ends in gb683c07673ad-ab16965225
@@ -20,6 +20,22 @@ socket. The earlier debug APK installation is no longer present. Cause unknown.
 The DAP predictor reports 60 ms. This setting alone does not establish the
 audio path used by Apple Music.
 
+## Open issues from the evening capture
+
+The following observations concern the December 13 system with separately
+flashed images. The integrated candidate still needs a signed build and hardware tests.
+
+1. **Dialer and Contacts.** On resume the frozen Contacts process died after a
+   synchronous Binder transaction. Dialer exited three milliseconds later on
+   that dependency. Trace a warm resume after the provider freezes. The queued
+   recorder and Photos fixes address different paths.
+2. **Video.** A MediaTek AVC worker continued waiting for buffers while idle.
+   Repeat with background playback stopped and the screen locked. The observed
+   codec restart coincided with dumpstate, so reproduce without a bugreport.
+3. **Buds+.** LHDCv5 playback showed presentation timeouts. The sensor was
+   registered but tracking was disabled on this route. Compare AAC and LHDC
+   with tracking explicitly enabled before tuning the predictor.
+
 ## Next build in dependency order
 
 1. Use the bring-up hub's main branch. Run tools/server_fetch_all.sh from the
@@ -29,7 +45,7 @@ audio path used by Apple Music.
 2. The pinned kernel e57cdde contains r33, its paired system_dlkm and the
    rebuilt CMDQ module. No local bundle or manual swap is required. Check
    vendor_boot and recovery, camera, display and the four CMDQ proc entries.
-   See [kernel notes](scout-gki-r33.md).
+   See [kernel notes](reference/scout-gki-r33.md).
 3. Use device 048e442, vendor 52b7685 and ScoutDrop 914794b. Keep ScoutDrop
    enabled. Include the privileged app, radio queue, send/receive lifecycle
    fixes, daemon, helpers, init, configs, group and permission mappings,

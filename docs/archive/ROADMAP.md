@@ -1,3 +1,5 @@
+> Historical snapshot. See the [current Scout guide](../README.md) before using these notes.
+
 # LineageOS 24 bring-up roadmap
 
 ## Status summary

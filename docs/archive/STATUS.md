@@ -1,3 +1,5 @@
+> Historical snapshot. See the [current Scout guide](../README.md) before using these notes.
+
 # Project status (November 2026, branch `lineage-24.0`)
 
 Target: LineageOS 24.0, stock firmware **A171VCH.41-15** (`XT2503-2`, RETIN, cid 50). Device unit: SKU `d`

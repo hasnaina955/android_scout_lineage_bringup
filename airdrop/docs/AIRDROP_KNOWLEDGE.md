@@ -1,3 +1,5 @@
+> Historical research. The current device tree enables ScoutDrop by default. See the component map in the airdrop README.
+
 > Lab notes from the Scout Drop research, kept as written (paths refer to the original workstation;
 > device identifiers are replaced with placeholders). Current sources: see ../README.md.
 

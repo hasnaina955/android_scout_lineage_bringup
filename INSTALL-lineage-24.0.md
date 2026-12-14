@@ -22,33 +22,11 @@ and `vbmeta.img` from that same release folder. Check the downloaded files again
 sha256sum -c SHA256SUMS
 ```
 
----|---|---|---|
-| **GApps** | `lineage-24.0-20261129-UNOFFICIAL-scout-gapps.zip` | 2.4 GB | LineageOS plus a lean Google set: Play Store, Play Services, Google Setup Wizard, backup/restore, contacts/calendar sync and the Gboard libraries. No Google Assistant, Feedback, Wellbeing, Android Auto stub, TalkBack or Markup. |
-| **Vanilla** | `lineage-24.0-20261129-UNOFFICIAL-scout-vanilla.zip` | 2.2 GB | Pure LineageOS, with no Google apps. |
+## 2. Device support
 
-- Google apps are **already built into** the GApps zip. Don't flash a separate GApps package on top of either build.
-- To switch between the variants later, you need a clean install (section 4.5).
+These notes cover previous builds. Check the release notes for your exact ZIP. The [next build checklist](docs/release.md) describes work still under test.
 
-Each variant also comes with five fastboot images: `boot.img`, `init_boot.img`, `vendor_boot.img`, `dtbo.img` and `vbmeta.img`. You need the images from the **same variant folder** as your zip, and you need them only for the first install.
-
-**Checksums (SHA-256):**
-
-```
-8c3324f51f62049011d604eb8c756ee9bc8900e90eb085797193cd4b544268f5  lineage-24.0-20261129-UNOFFICIAL-scout-gapps.zip
-6931166cb7ecb24904849a5b809a1214d3f2eee1989544bde35a4cd2d3066363  lineage-24.0-20261129-UNOFFICIAL-scout-vanilla.zip
-```
-
-Each folder has a `SHA256SUMS` file covering every file in it. Check your downloads with:
-
-```
-sha256sum -c SHA256SUMS
-```
-
----
-
-## 2. What works
-
-- **Display:** 120 Hz with automatic refresh rate (drops to 60 Hz when idle) and blur effects.
+- **Display:** the current device configuration defaults to 90 Hz. Available rates depend on the display mode.
 - **Fingerprint:** the under-display sensor works, including unlocking with the **screen off**.
 - **Calls and data:** mobile data and calls (tested on Jio), Wi-Fi and Bluetooth.
 - **Audio:**
@@ -66,11 +44,11 @@ sha256sum -c SHA256SUMS
 
 ## 3. Known issues
 
-- **Bluetooth head tracking** (spatial audio that follows your head, e.g. on Moto Buds+) isn't available. Spatial audio itself works.
+- **Bluetooth head tracking** depends on the selected Dolby profile, playback route and per-device setting. Native Dolby tracking remains experimental.
 - **AV1 video** is decoded in software and only up to 1080p. This chip has no AV1 hardware decoder, and stock behaves the same. YouTube clients fall back to hardware VP9, which handles 1440p and 4K fine.
-- Bluetooth audio is encoded in software, because MediaTek's hardware offload path produces no sound. All codecs work.
+- Bluetooth headphones use software A2DP encoding. Speaker routing can differ.
 - This build was tested on **XT2503-2 (India, dual SIM, no NFC)**. Other variants should boot, but NFC and region-specific features are untested.
-- The kernel is Motorola's stock prebuilt kernel (from firmware A171VCH.41-15).
+- The December 13 ZIP predates the r33 kernel update. Use the images supplied with your release.
 
 ---
 
@@ -155,11 +133,6 @@ Updater prompts you. Let the phone finish its first boot and the update finish m
 before making further boot changes. You can also import the signed zip using Updater’s
 local update option. For an already-rooted phone, see section 5.1.
 
-The migration from the 20261201 GApps userdebug build uses a full OTA and keeps data
-after the project qualifies the update. Normal USB debugging still uses host authorization.
-An existing authorized host may need to be authorized again. Android user builds run
-ADB as the shell user and omit LineageOS Rooted debugging.
-
 On the same Scout GApps release channel you can also sideload the signed zip from
 Lineage Recovery via **Apply update › Apply from ADB**. Leave formatting and the
 first-install fastboot images for clean installs.
@@ -221,27 +194,13 @@ target slot and KMI have been qualified. Scout’s inactive-slot path still need
 
 ---
 
-## 6. Release announcement wording
-
-LineageOS 24.0 for Scout is an unofficial Android user build. It uses project release-key
-signing for OTAs, enforcing SELinux and file-based encryption. The bootloader stays
-unlocked (orange state) and dm-verity is disabled. Users on the prior Scout GApps build
-can use the full signed GApps update in Updater after qualification. Root is optional
-after installation using KernelSU LKM on the matching release’s `init_boot.img`.
-
-## 7. Source code
+## 6. Source code
 
 - Device tree, patches and build tooling (branch `main`): <https://github.com/motorola-scout/android_scout_lineage_bringup>
 - LineageOS: <https://github.com/LineageOS>
 - MindTheGapps (Google apps), Android 17 branch: <https://gitlab.com/MindTheGapps>
 
-The build applies small patches to `frameworks/base`, `frameworks/av` and Launcher3 (in `patches/`) for:
-
-- the fingerprint sensor
-- the Moto display panel
-- Dolby
-- Bluetooth spatial audio handoff
-- launcher settings scrolling
+The [build guide](README.md) lists the source repositories and the preparation steps.
 
 ## Credits
 

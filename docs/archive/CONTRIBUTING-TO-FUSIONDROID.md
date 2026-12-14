@@ -1,3 +1,5 @@
+> Historical snapshot. See the [current Scout guide](../README.md) before using these notes.
+
 # Contributing findings to FusionDroid
 
 FusionDroid maintains scout-related repos (kernel manifest, `hardware/motorola`, `hardware/mediatek`, sepolicy). There is **no** public `android_device_motorola_scout` repo under FusionDroid yet — device/vendor trees here are candidates for **new repos** or PRs to whichever upstream hosts scout.

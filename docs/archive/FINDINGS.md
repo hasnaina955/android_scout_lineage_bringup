@@ -1,3 +1,5 @@
+> Historical snapshot. See the [current Scout guide](../README.md) before using these notes.
+
 # Technical findings
 
 ## lineage-24.0 / A171VCH.41-15 (November 2026)

@@ -8,7 +8,7 @@ is needed. Preserve vendor and boot security dates. Check dynamic partition
 and snapshot space during OTA generation.
 
 The module was built from Motorola device modules with
-[the CMDQ patch](../patches/scout-mt6878-cmdq.patch). Its stripped build ID
+[the CMDQ patch](../../patches/scout-mt6878-cmdq.patch). Its stripped build ID
 matches the build output. Against r33 and ScoutDrop the updated audit found
 9,926 early, 10,471 recovery and 28,808 normal imports with zero conflicts.
 The table below records the earlier control with the stock CMDQ module.

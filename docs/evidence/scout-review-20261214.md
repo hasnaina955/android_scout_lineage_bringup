@@ -1,3 +1,5 @@
+> Dated test record. Follow the [release checklist](../release.md) for current work.
+
 # Scout LineageOS 24.0 review · 14 December 2026
 
 ## Update the kernel independently of UX experiments

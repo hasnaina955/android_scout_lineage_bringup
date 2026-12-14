@@ -1,3 +1,5 @@
+> Dated test record. Follow the [release checklist](../release.md) for current work.
+
 # Dolby head tracking on Scout, 13 December 2026
 
 ## Where rotation happens

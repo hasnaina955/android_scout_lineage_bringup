@@ -6,6 +6,8 @@ MediaTek Dimensity 7400 / `mt6878`) on stock firmware **A171VCH.41-15**.
 > **Branches:** `main` (this branch) is the working LineageOS 24.0 (Android 17) bring-up.
 > `23.2` keeps the earlier LineageOS 23.2 / FusionDroid / Kleaf-kernel experiments.
 
+[Documentation](docs/README.md) · [Next release](docs/release.md) · [Installation and updates](INSTALL-lineage-24.0.md)
+
 ## Repositories
 
 | Repository | Path in the source tree | Visibility | What |
@@ -22,8 +24,8 @@ MediaTek Dimensity 7400 / `mt6878`) on stock firmware **A171VCH.41-15**.
 The [release manifest](manifest/scout.xml) and [patch selection](tools/prepare_scout.py)
 on `main` define the Scout build. They pin the 20 Scout inputs, including the MediaTek,
 Settings, system, sepolicy and vendor forks, ScoutDrop and MindTheGapps. The other
-LineageOS projects follow lineage-24.0. See the [release checklist](docs/scout-next-20261214.md)
-and [kernel notes](docs/scout-gki-r33.md).
+LineageOS projects follow lineage-24.0. See the [release checklist](docs/release.md)
+and [kernel notes](docs/reference/scout-gki-r33.md).
 
 ## Building LineageOS 24.0
 
@@ -85,7 +87,7 @@ fastboot images and `SHA256SUMS`.
 | `patches/*.patch` | Kernel changes including the MT6878 CMDQ source diff |
 | `tools/build_server/` | `build.sh` (user OTA), `release.sh` (signed GApps user OTA and images), `images.sh` (images only) |
 | `tools/` | Prebuilt/blob extraction, blob-list generator, flashing helpers, AWS build server access |
-| `docs/` | Status, findings, roadmap |
+| [Documentation](docs/README.md) | Release checklist, engineering references, test evidence and archive |
 | `INSTALL-lineage-24.0.md` | End-user install guide |
 
 ## Never committed

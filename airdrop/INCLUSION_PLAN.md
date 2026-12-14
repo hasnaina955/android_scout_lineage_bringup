@@ -1,3 +1,5 @@
+> Historical research. The current device tree enables ScoutDrop by default. See the component map in the airdrop README.
+
 # Scout Drop: plan for including AirDrop in the ROM
 
 Status 2026-12-05: AirDrop to and from Macs works on scout through root and hand-run scripts, in both modes.

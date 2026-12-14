@@ -1,3 +1,5 @@
+> Historical snapshot. See the [current Scout guide](../README.md) before using these notes.
+
 # Recreating the build server
 
 The original AWS build server was deleted on 2026-12-01. The hub contains the manifest,
