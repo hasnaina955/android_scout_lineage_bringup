@@ -6,7 +6,7 @@
   <!-- Device -->
   <project path="device/motorola/scout" name="android_device_motorola_scout" remote="scout" revision="048e442007f0a0db383a53218e12514623ad285a" upstream="refs/heads/lineage-24.0" />
   <project path="device/motorola/scout-kernel" name="android_device_motorola_scout-kernel" remote="scout" revision="e57cdde84d971a7d377a6683752434489ff706ae" upstream="refs/heads/lineage-24.0" />
-  <project path="vendor/motorola/scout" name="proprietary_vendor_motorola_scout" remote="scout" revision="52b7685070cd954da267696ece86d3a10f070220" upstream="refs/heads/lineage-24.0" />
+  <project path="vendor/motorola/scout" name="proprietary_vendor_motorola_scout" remote="scout" revision="bdd7b791621086b6548269ab722e94974b23e337" upstream="refs/heads/lineage-24.0" />
   <!-- Shared LineageOS MediaTek / Motorola repos (same as lyriq) -->
   <project path="device/mediatek/sepolicy_vndr" name="LineageOS/android_device_mediatek_sepolicy_vndr" remote="github" revision="aacc03795d57bf9949e090f5c32123f427627982" upstream="refs/heads/lineage-24.0" />
   <project path="hardware/mediatek" name="android_hardware_mediatek" remote="scout" revision="da8850afdbac0d976bbed53be981ac61f37cd5ea" upstream="refs/heads/lineage-24.0-scout-integrity" />
@@ -34,6 +34,7 @@
   <project path="packages/apps/ScoutDrop" name="android_packages_apps_ScoutDrop" remote="scout" revision="914794b0990ef8b2155c5415c6a567583b2a0193" upstream="refs/heads/lineage-24.0" />
   <!-- Google apps (MindTheGapps, Android 17); only used with SCOUT_GAPPS=true -->
   <project path="vendor/gapps" name="vendor_gapps" remote="mtg" revision="bfa45ac32a845d5fa429e652bcd7f97cb9154527" clone-depth="1" upstream="refs/heads/cinnamonbun" />
+  <extend-project name="platform/external/noto-fonts" path="external/noto-fonts" revision="ccb4a70ee63245e2f48b15d188e408427bc8616d" upstream="refs/tags/android-17.0.0_r1" />
   <extend-project name="LineageOS/android_frameworks_native" path="frameworks/native" revision="2366c0f273df2d37a667e96c1c267d3459bf4568" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_hardware_google_pixel" path="hardware/google/pixel" revision="8bd3c71cf2be40cfbe8f5a4b9bf5574ee9fbc624" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_lineage-sdk" path="lineage-sdk" revision="7c63fd71b71f3e7b8e3ca2c872577ef4efdcb069" upstream="refs/heads/lineage-24.0" />

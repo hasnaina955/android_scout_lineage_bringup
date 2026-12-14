@@ -54,7 +54,7 @@ flashed images. The integrated candidate still needs a signed build and hardware
 4. Retain 90 Hz, lock screen fingerprint clearance, small AOD clock and
    burn-in movement. Include PowerHAL panel queries, mount-aware UFS read-ahead
    and release of expedited RCU after boot. Compare frame pacing and idle drain.
-5. Confirm preparation completed for all eight patch targets. Verify
+5. Confirm preparation completed for all nine patch targets. Verify
    Dialer recorder cleanup on unbind, Photos provider thaw,
    the SMPTE 2094-50 capability check and bounded DAP prediction. Keep
    MotColorTone for Natural and Signature. Test calls, camera-to-gallery
@@ -65,7 +65,9 @@ flashed images. The integrated candidate still needs a signed build and hardware
    predictor and conditional DD+ QMF pose forwarding. Test AAC and other
    Bluetooth routes separately. Verify active decoder input and exclude
    double tracking before claiming native Apple Music tracking.
-7. Inspect the signed OTA contents against this list before sideload.
+7. Verify both Noto 3D Emoji 3.054 fonts in `system/fonts` against the vendor
+   files. Check system text after boot with 😀, 🧑🏽‍💻, 1️⃣ and 🇮🇳.
+8. Inspect the signed OTA contents against this list before sideload.
    Verify the framework classes, privileged APK, daemon, policy, kernel and
    modules in the artifact. Confirm recovery, boot, current kernel in Settings,
    hardware behavior and rollback readiness. Keep platform and vendor patch

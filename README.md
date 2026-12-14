@@ -22,7 +22,7 @@ MediaTek Dimensity 7400 / `mt6878`) on stock firmware **A171VCH.41-15**.
 | this repo | — | public | Local manifest, patch series, tools, build scripts, docs, install guide |
 
 The [release manifest](manifest/scout.xml) and [patch selection](tools/prepare_scout.py)
-on `main` define the Scout build. They pin the 20 Scout inputs, including the MediaTek,
+on `main` define the Scout build. They pin the 21 Scout inputs, including the MediaTek,
 Settings, system, sepolicy and vendor forks, ScoutDrop and MindTheGapps. The other
 LineageOS projects follow lineage-24.0. See the [release checklist](docs/release.md)
 and [kernel notes](docs/reference/scout-gki-r33.md).
@@ -45,12 +45,17 @@ bash tools/build_server/release.sh
 ```
 
 The sync and build scripts use the same preparation step. It validates the
-vendor LFS files and ScoutDrop checksums, then applies 15 patches in eight
-projects. They cover DAP prediction, Photos, display and HDR, USB, torch,
+vendor LFS files and ScoutDrop checksums, then applies 16 patches in nine
+projects. They cover Noto 3D Emoji, DAP prediction, Photos, display and HDR, USB, torch,
 charging, LiveDisplay, Dialer and Bluetooth. It compares the resulting Git
 trees on repeat runs. A bare repo sync alone does not apply these patches.
 After updating any project, review its SHA and upstream in the manifest
 and recheck the series. Never run the full porting series over the Scout forks.
+
+Scout ships Noto 3D Emoji 3.054 through the two standard Android system
+font modules. The artwork and OFL license live in `vendor/motorola/scout/emoji`.
+The pair adds about 215 MiB before compression. Apps with their own artwork
+can still display a different style.
 
 The release script enables ScoutDrop and GApps, checks the assembled product
 and saves the resolved repo manifest alongside the release. Reproduce the

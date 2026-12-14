@@ -2,12 +2,22 @@
 """Check the assembled product before staging the signed Scout OTA."""
 from pathlib import Path
 import argparse
+import filecmp
 import zipfile
+
+
+def check_emoji(vendor, out):
+    for name in ('NotoColorEmoji.ttf', 'NotoColorEmojiFlags.ttf'):
+        source = vendor / 'emoji' / name
+        installed = out / 'system/fonts' / name
+        if not installed.is_file() or not filecmp.cmp(source, installed, shallow=False):
+            raise SystemExit(f'Missing or incorrect Noto 3D Emoji font: {installed}')
 
 
 def check(tree, out):
     vendor = tree / 'vendor/motorola/scout'
     kernel = tree / 'device/motorola/scout-kernel'
+    check_emoji(vendor, out)
     required = [
         'system_ext/priv-app/ScoutDrop/ScoutDrop.apk',
         'system_ext/etc/init/scoutdrop.rc',

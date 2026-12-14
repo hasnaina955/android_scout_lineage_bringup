@@ -1,0 +1,35 @@
+From 54fb65bd1d4e343250a1b181349fbbb6c2fdff0d Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Mon, 14 Dec 2026 22:42:55 +0530
+Subject: [PATCH] Scout: install Noto 3D Emoji in the existing system font
+ modules
+
+---
+ emoji-compat/Android.bp | 15 ++-------------
+ 1 file changed, 2 insertions(+), 13 deletions(-)
+
+diff --git a/emoji-compat/Android.bp b/emoji-compat/Android.bp
+index bb1914b..db8abc3 100644
+--- a/emoji-compat/Android.bp
++++ b/emoji-compat/Android.bp
+@@ -53,8 +53,3 @@ prebuilt_font {
+     },
+-    src: select(release_flag("RELEASE_PACKAGE_EMOJI_FONT_VERSION"), {
+-        "2.042": "font/2.042/Noto-COLRv1-noflags.ttf",
+-        "2.047": "font/2.047/Noto-COLRv1-noflags.ttf",
+-        "2.051": "font/2.051/Noto-COLRv1-noflags.ttf",
+-        default: "font/2.047/Noto-COLRv1-noflags.ttf",
+-    }),
++    src: "//vendor/motorola/scout:scout_emoji",
+ }
+@@ -66,9 +61,3 @@ prebuilt_font {
+     },
+-    src: select(release_flag("RELEASE_PACKAGE_FLAG_EMOJI_FONT_VERSION"), {
+-        "2.034": "font/2.034/NotoColorEmoji-flagsonly.ttf",
+-        "2.042": "font/2.042/NotoColorEmoji-flagsonly.ttf",
+-        "2.047": "font/2.047/NotoColorEmoji-flagsonly.ttf",
+-        "2.048": "font/2.048/NotoColorEmoji-flagsonly.ttf",
+-        default: "font/2.047/NotoColorEmoji-flagsonly.ttf",
+-    }),
++    src: "//vendor/motorola/scout:scout_emoji_flags",
+ }

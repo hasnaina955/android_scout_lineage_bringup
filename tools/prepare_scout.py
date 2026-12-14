@@ -12,6 +12,7 @@ HUB = Path(__file__).resolve().parents[1]
 PATCHES = HUB / 'patches/lineage-24.0'
 # Earlier AV and base patches plus Launcher3 and MediaTek already ship in the forks.
 SERIES = {
+    'external/noto-fonts': (1, 1),
     'frameworks/av': (13, 13),
     'frameworks/base': (15, 15),
     'frameworks/native': (1, 3),
