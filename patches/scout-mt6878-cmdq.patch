@@ -1,0 +1,117 @@
+From a3c2254ac7d60b2b5f77800ff6a67e399d159ba5 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Mon, 14 Dec 2026 04:30:31 +0530
+Subject: [PATCH] cmdq: share proc entries across GCE probes and skip absent
+ trace mailbox
+
+---
+ .../misc/mediatek/cmdq/mailbox/cmdq-util.c    | 34 +++++++++++++++----
+ .../cmdq/mailbox/mtk-cmdq-mailbox-ext.c       |  5 +--
+ 2 files changed, 30 insertions(+), 9 deletions(-)
+
+diff --git a/drivers/misc/mediatek/cmdq/mailbox/cmdq-util.c b/drivers/misc/mediatek/cmdq/mailbox/cmdq-util.c
+index b5d6ed1..112a10a 100644
+--- a/drivers/misc/mediatek/cmdq/mailbox/cmdq-util.c
++++ b/drivers/misc/mediatek/cmdq/mailbox/cmdq-util.c
+@@ -1103,15 +1103,15 @@ const char *cmdq_util_get_first_err_mod(void *chan)
+ }
+ EXPORT_SYMBOL(cmdq_util_get_first_err_mod);
+ 
+-int cmdq_proc_create(void)
++static int cmdq_proc_populate(void)
+ {
+ 	struct proc_dir_entry *debugDirEntry = NULL;
+ 	struct proc_dir_entry *entry = NULL;
+ 
+ 	debugDirEntry = proc_mkdir("mtk_cmdq_debug", NULL);
+ 	if (!debugDirEntry) {
+-		cmdq_err("debugfs_create_dir cmdq failed");
+-		return -EINVAL;
++		cmdq_err("proc_mkdir mtk_cmdq_debug failed");
++		return -ENOMEM;
+ 	}
+ 
+ 	if (!cmdq_proc_debug_off) {
+@@ -1119,14 +1119,14 @@ int cmdq_proc_create(void)
+ 			&cmdq_util_status_fops);
+ 		if (!entry) {
+ 			cmdq_err("proc_create_file cmdq-status failed");
+-			return -ENOMEM;
++			goto remove_dir;
+ 		}
+ 
+ 		entry = proc_create("cmdq-record", 0444, debugDirEntry,
+ 			&cmdq_util_record_fops);
+ 		if (!entry) {
+ 			cmdq_err("proc_create_file cmdq-record failed");
+-			return -ENOMEM;
++			goto remove_dir;
+ 		}
+ 	}
+ 
+@@ -1135,17 +1135,37 @@ int cmdq_proc_create(void)
+ 			&cmdq_proc_util_buf_leak_fops);
+ 		if (!entry) {
+ 			cmdq_err("proc_create_file cmdq_buffer_debug failed");
+-			return -ENOMEM;
++			goto remove_dir;
+ 		}
+ 
+ 		entry = proc_create("cmdq_buffer_record", 0444, debugDirEntry,
+ 			&cmdq_proc_util_buf_record_fops);
+ 		if (!entry) {
+ 			cmdq_err("proc_create_file cmdq_buffer_record failed");
+-			return -ENOMEM;
++			goto remove_dir;
+ 		}
+ 	}
+ 	return 0;
++
++remove_dir:
++	proc_remove(debugDirEntry);
++	return -ENOMEM;
++}
++
++int cmdq_proc_create(void)
++{
++	/* All GCE instances share one set of global diagnostics. */
++	static DEFINE_MUTEX(proc_lock);
++	static bool ready;
++	int ret = 0;
++
++	mutex_lock(&proc_lock);
++	if (!ready) {
++		ret = cmdq_proc_populate();
++		ready = !ret;
++	}
++	mutex_unlock(&proc_lock);
++	return ret;
+ }
+ EXPORT_SYMBOL(cmdq_proc_create);
+ 
+diff --git a/drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-mailbox-ext.c b/drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-mailbox-ext.c
+index bf21f90..359247c 100644
+--- a/drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-mailbox-ext.c
++++ b/drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-mailbox-ext.c
+@@ -2921,7 +2921,6 @@ static int cmdq_probe(struct platform_device *pdev)
+ 		cmdq->fast_mtcmos = true;
+ 		pm_runtime_irq_safe(dev);
+ 	}
+-	cmdq_proc_create();
+ 	spin_lock_init(&cmdq->fast_mtcmos_lock);
+ 
+ 	dev_notice(dev,
+@@ -3036,7 +3035,9 @@ static int cmdq_probe(struct platform_device *pdev)
+ 	cmdq_util_controller->track_ctrl(cmdq, cmdq->base_pa, false);
+ #endif
+ 	cmdq->prebuilt_clt = cmdq_mbox_create(&pdev->dev, 0);
+-	cmdq->hw_trace_clt = cmdq_mbox_create(&pdev->dev, 1);
++	/* MT6878 GCE nodes can expose only the prebuilt mailbox. */
++	if (of_count_phandle_with_args(dev->of_node, "mboxes", "#mbox-cells") > 1)
++		cmdq->hw_trace_clt = cmdq_mbox_create(&pdev->dev, 1);
+ #if IS_ENABLED(CONFIG_MTK_CMDQ_DEBUG)
+ 	of_property_read_u32(dev->of_node, "cmdq-dump-hw-trace", &cmdq_hw_trace);
+ 	of_property_read_u32(dev->of_node, "tf-high-addr", &cmdq->tf_high_addr);
+-- 
+2.56.1
+
