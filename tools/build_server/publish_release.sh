@@ -30,7 +30,16 @@ rc=$?; echo "upload exit=$rc"; ssh-agent -k >/dev/null
 [ $rc = 0 ] || exit 1
 
 # Feed entry is computed on the server (it has the zip), committed here.
-scp -q "$OTA_REPO/add_release.py" "$OTA_REPO/scout.json" scout-build:/tmp/
-ssh scout-build "cd /tmp && python3 add_release.py $Z $DIR" && scp -q scout-build:/tmp/scout.json "$OTA_REPO/scout.json" &&
-  (cd "$OTA_REPO" && git add scout.json && git commit -q -m "Add $F" && git push -q && echo "feed updated")
+feed_failed() {
+  echo "OTA feed update failed during $1" >&2
+  exit 1
+}
+scp -q "$OTA_REPO/add_release.py" "$OTA_REPO/scout.json" scout-build:/tmp/ || feed_failed "input upload"
+ssh scout-build "cd /tmp && python3 add_release.py $Z $DIR" || feed_failed "entry generation"
+scp -q scout-build:/tmp/scout.json "$OTA_REPO/scout.json" || feed_failed "feed download"
+cd "$OTA_REPO" || feed_failed "repository lookup"
+git add scout.json || feed_failed "git add"
+git commit -q -m "Add $F" || feed_failed "git commit"
+git push -q || feed_failed "git push"
+echo "feed updated"
 echo "== $(date -u +%FT%TZ) DONE"
