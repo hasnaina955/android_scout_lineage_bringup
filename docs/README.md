@@ -4,6 +4,7 @@ Motorola Edge 60 Fusion (XT2503-2, RETIN) · LineageOS 24.0 · Android 17
 
 | Task | Start here |
 |---|---|
+| Investigate the running ROM | [December 14 findings, priorities and reproduction steps](evidence/scout-investigations-20261214.md) |
 | Decide what goes into the next build | [Release checklist and open issues](release.md) |
 | Sync, prepare, build and sign | [Build guide](../README.md#building-lineageos-240) · [Pinned inputs](../manifest/scout.xml) |
 | Install or update a released build | [Installation guide](../INSTALL-lineage-24.0.md) |

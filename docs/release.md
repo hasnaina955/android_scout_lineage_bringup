@@ -22,6 +22,8 @@ audio path used by Apple Music.
 
 ## Open issues from the evening capture
 
+See the [running ROM investigation](evidence/scout-investigations-20261214.md) for reproduction steps, measurements and secondary findings.
+
 The following observations concern the December 13 system with separately
 flashed images. The integrated candidate still needs a signed build and hardware tests.
 
@@ -46,7 +48,7 @@ flashed images. The integrated candidate still needs a signed build and hardware
    rebuilt CMDQ module. No local bundle or manual swap is required. Check
    vendor_boot and recovery, camera, display and the four CMDQ proc entries.
    See [kernel notes](reference/scout-gki-r33.md).
-3. Use device 048e442, vendor 52b7685 and ScoutDrop 914794b. Keep ScoutDrop
+3. Use device 048e442, vendor bdd7b79 and ScoutDrop 914794b. Keep ScoutDrop
    enabled. Include the privileged app, radio queue, send/receive lifecycle
    fixes, daemon, helpers, init, configs, group and permission mappings,
    SELinux policy and patched vendor_dlkm. Verify discovery, send, receive,
