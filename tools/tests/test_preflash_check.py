@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise preflash_check.py on synthetic images without a phone or firmware."""
+"""Exercise preflash checks and update dry runs without a phone or firmware."""
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -66,6 +67,50 @@ class PreflashTest(unittest.TestCase):
     def test_valid_images(self):
         self.check()
 
+    def update(self, *partitions, failed=None):
+        work = self.images.parent
+        # Even dry runs probe adb. Record any device access without contacting a phone.
+        for command in ('adb', 'fastboot'):
+            stub = work / command
+            stub.write_text('#!/bin/sh\necho "$0 $*" >> "$HOME/probes"\nexit 1\n')
+            stub.chmod(0o755)
+        env = dict(HOME=str(work), PATH=str(work) + os.pathsep + os.environ['PATH'],
+                   LOG=str(work / 'flash.log'))
+        run = subprocess.run(['bash', CHECKER.with_name('flash_scout.sh'), 'update',
+                              self.images, *partitions], env=env,
+                             capture_output=True, text=True, timeout=5)
+        if failed:
+            self.assertNotEqual(run.returncode, 0, run.stdout)
+            self.assertIn('[FAIL] ' + failed, run.stdout)
+            self.assertNotIn('fastboot flash', run.stdout)
+            self.assertFalse((work / 'probes').exists())
+        else:
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            for name in partitions:
+                self.assertIn(f'fastboot flash {name}_a ', run.stdout)
+
+    def test_update_checks_only_selected_images(self):
+        (self.images / 'init_boot.img').unlink()
+        (self.images / 'vendor_boot.img').write_bytes(b'')
+        self.update('boot')
+        (self.images / 'boot.img').write_bytes(b'')
+        self.update('dtbo')
+
+    def test_update_checks_entire_list_before_device_access(self):
+        (self.images / 'init_boot.img').write_bytes((self.images / 'boot.img').read_bytes())
+        self.update('dtbo', 'boot', 'init_boot', failed='init_boot.img')
+
+    def test_update_valid_boot_images(self):
+        self.update('boot', 'init_boot', 'vendor_boot')
+
+    def test_boot_only_requires_an_explicit_selection(self):
+        for args in [(), ('--boot-only',), ('--boot-only', 'dtbo'),
+                     (self.stock, '--boot-only', 'boot'), ('--boot-only', 'boot', '--user-build')]:
+            with self.subTest(args=args):
+                run = subprocess.run([sys.executable, CHECKER, self.images, *args],
+                                     capture_output=True, text=True, timeout=5)
+                self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+
     def test_missing_files(self):
         for name in BOOT_IMAGES:
             (self.images / name).unlink()
@@ -86,6 +131,7 @@ class PreflashTest(unittest.TestCase):
                 with self.subTest(image=name, case=case):
                     path.write_bytes(data)
                     self.check(name)
+                    self.update(path.stem, failed=name)
             path.write_bytes(original)
 
     def test_invalid_boot_fields(self):
