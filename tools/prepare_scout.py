@@ -84,7 +84,10 @@ def prepare(root, apply):
                 patches.append(str(patch))
             target = expected_tree(repo, revision, patches)
             if head == revision:
-                git(repo, 'apply', '--check', *patches)
+                # expected_tree applied the series in order. A plain --check
+                # tests later hunks against the original checkout instead.
+                # Check the final fast-forward for local file conflicts.
+                git(repo, 'read-tree', '--dry-run', '-m', '-u', revision, target)
                 pending.append((repo, patches, target, revision))
                 continue
             if (git(repo, 'rev-parse', 'HEAD^') == revision and
