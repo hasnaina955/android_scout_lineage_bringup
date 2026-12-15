@@ -26,7 +26,7 @@
   <remove-project name="LineageOS/android_device_lineage_sepolicy" />
   <project path="device/lineage/sepolicy" name="android_device_lineage_sepolicy" remote="scout" revision="e34c2e777fa7d3c036429da0f4520b33c8d1672a" upstream="refs/heads/lineage-24.0-scout-integrity" />
   <remove-project name="LineageOS/android_vendor_lineage" />
-  <project path="vendor/lineage" name="android_vendor_lineage" remote="scout" revision="aca990215179ea1e2fb25d684f9d7e6bc76a3211" upstream="refs/heads/lineage-24.0-scout-integrity" />
+  <project path="vendor/lineage" name="android_vendor_lineage" remote="scout" revision="1bde002f527f2a0eaf5de6d00b8bb2a058bf2418" upstream="refs/heads/lineage-24.0-scout-integrity" />
   <!-- Scout Drop (AirDrop-compatible sharing); enabled by default.
        Daemon/driver sources: motorola-scout/owly (branch scoutdrop) and
        motorola-scout/android_kernel_modules_wlan_core_gen4m (branch scoutdrop); their
