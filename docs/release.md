@@ -38,6 +38,24 @@ flashed images. The integrated candidate still needs a signed build and hardware
    registered but tracking was disabled on this route. Compare AAC and LHDC
    with tracking explicitly enabled before tuning the predictor.
 
+## December 15 regression checks
+
+- Test Updater refresh, cancellation, removal and service restart with stale
+  progress broadcasts. Check that the current notification survives an older
+  download ID and that removing the active entry still clears it.
+- Cycle screen wake, dim and sleep. Confirm the lights service omits the
+  nonexistent button light on Scout and the panel brightness slider,
+  automatic brightness and optical fingerprint illumination still work.
+- Repeat unlock, shade expansion and media app switching at matched refresh
+  settings. Check per-window frame times and actual display mode. A 90 Hz
+  ceiling permits 60 Hz while idle.
+- Compare the same AVC clip in two players. Check decoder ownership after
+  explicit stop and after backgrounding. Measure sustained fence retries
+  through screen-off, client freeze, wake and release.
+- Compare plugged-in charging, plugged-in full and unplugged idle. Record
+  SPMI parent and child interrupt deltas alongside suspend time. Check the
+  PMIC and real-time clock before attributing wakeups to a service.
+
 ## Next build in dependency order
 
 1. Use the bring-up hub's main branch. Run tools/server_fetch_all.sh from the
@@ -56,7 +74,7 @@ flashed images. The integrated candidate still needs a signed build and hardware
 4. Retain 90 Hz, lock screen fingerprint clearance, small AOD clock and
    burn-in movement. Include PowerHAL panel queries, mount-aware UFS read-ahead
    and release of expedited RCU after boot. Compare frame pacing and idle drain.
-5. Confirm preparation completed for all nine patch targets. Verify
+5. Confirm preparation completed for every patch target. Verify
    Dialer recorder cleanup on unbind, Photos provider thaw,
    the SMPTE 2094-50 capability check and bounded DAP prediction. Keep
    MotColorTone for Natural and Signature. Test calls, camera-to-gallery
@@ -68,9 +86,12 @@ flashed images. The integrated candidate still needs a signed build and hardware
    Bluetooth routes separately. Verify active decoder input and exclude
    double tracking before claiming native Apple Music tracking.
 7. Verify both Noto 3D Emoji 3.054 fonts in `system/fonts` against the vendor
-   files. Check system text after boot with 😀, 🧑🏽‍💻, 1️⃣ and 🇮🇳.
+   files. Confirm Scout loads ScoutGmsFontCertOverlay and the
+   pinned GMS signing certificate. Verify a valid signed update installs,
+   a bad signature is rejected and the intended emoji still render after
+   reboot. Check system text after boot with 😀, 🧑🏽‍💻, 1️⃣ and 🇮🇳.
 8. Inspect the signed OTA contents against this list before sideload.
-   Verify the framework classes, privileged APK, daemon, policy, kernel and
+   Verify the framework classes, Updater and ScoutDrop APKs, daemon, policy, kernel and
    modules in the artifact. Confirm recovery, boot, current kernel in Settings,
    hardware behavior and rollback readiness. Keep platform and vendor patch
    dates separate. Publish only the verified artifact.
