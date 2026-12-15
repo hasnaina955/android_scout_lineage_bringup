@@ -61,7 +61,13 @@ flashed images. The integrated candidate still needs a signed build and hardware
   can include earlier interactions.
 - Compare the same AVC clip in two players. Check decoder ownership after
   explicit stop and after backgrounding. Measure sustained fence retries
-  through screen-off, client freeze, wake and release.
+  through screen-off, client freeze, wake and release. Save threadtime logcat
+  as `all.log`, the media.resource_manager dump as `extra.txt` and battery
+  history as `batterystats.txt` in a private directory. Run
+  `python3 tools/scout_codec_trace.py --capture DIR`. Exit 2 flags polling,
+  1 indicates invalid input and 0 means no sustained polling was flagged.
+  The December 15 capture shows retries before app freeze and prompt worker
+  shutdown after release. Do not force release on surface destruction.
 - Compare plugged-in charging, plugged-in full and unplugged idle. Record
   SPMI parent and child interrupt deltas alongside suspend time. Check the
   PMIC and real-time clock before attributing wakeups to a service.

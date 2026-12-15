@@ -47,7 +47,7 @@ bash tools/build_server/release.sh
 The sync and build scripts use the same preparation step. It validates the
 vendor LFS files and ScoutDrop checksums, then applies the selected patches.
 They cover Noto 3D Emoji, DAP prediction, Photos, display and HDR, USB, lights,
-charging, LiveDisplay, Dialer and Bluetooth. It compares the resulting Git
+charging, LiveDisplay, Dialer, Updater and Bluetooth. It compares the resulting Git
 trees on repeat runs. A bare repo sync alone does not apply these patches.
 After updating any project, review its SHA and upstream in the manifest
 and recheck the series. Never run the full porting series over the Scout forks.

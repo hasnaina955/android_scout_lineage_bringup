@@ -21,6 +21,7 @@ SERIES = {
     'hardware/motorola': (1, 1),
     'lineage-sdk': (1, 2),
     'packages/apps/Dialer': (1, 1),
+    'packages/apps/Updater': (1, 1),
     'packages/modules/Bluetooth': (1, 5),
 }
 
