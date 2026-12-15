@@ -48,7 +48,11 @@ flashed images. The integrated candidate still needs a signed build and hardware
   automatic brightness and optical fingerprint illumination still work.
 - Repeat unlock, shade expansion and media app switching at matched refresh
   settings. Check per-window frame times and actual display mode. A 90 Hz
-  ceiling permits 60 Hz while idle.
+  ceiling permits 60 Hz while idle. Save `dumpsys gfxinfo com.android.systemui framestats`
+  as `gfxinfo.txt` alongside `dumpsys SurfaceFlinger` as `SurfaceFlinger.txt`.
+  Use `python3 tools/scout_shade_compare.py report CAPTURE` for one run or
+  `compare NORMAL REDUCED` for matched gestures. The retained frame history
+  can include earlier interactions.
 - Compare the same AVC clip in two players. Check decoder ownership after
   explicit stop and after backgrounding. Measure sustained fence retries
   through screen-off, client freeze, wake and release.
