@@ -14,7 +14,7 @@ PATCHES = HUB / 'patches/lineage-24.0'
 SERIES = {
     'device/motorola/scout': (1, 1),
     'external/noto-fonts': (1, 1),
-    'frameworks/av': (13, 13),
+    'frameworks/av': (13, 14),
     'frameworks/base': (15, 17),
     'frameworks/native': (1, 3),
     'hardware/google/pixel': (1, 1),
@@ -29,6 +29,16 @@ SERIES = {
 def git(repo, *args, **env):
     return subprocess.check_output(
         ['git', '-C', repo, *args], text=True, env={**os.environ, **env}).strip()
+
+
+def patches_for(path):
+    first, last = SERIES[path]
+    folder = PATCHES / path.replace('/', '_')
+    patches = []
+    for n in range(first, last + 1):
+        patch, = folder.glob(f'{n:04d}-*.patch')
+        patches.append(str(patch))
+    return patches
 
 
 def expected_tree(repo, revision, patches):
@@ -77,12 +87,7 @@ def prepare(root, apply):
             raise SystemExit(f'{path}: tracked files changed, preserve local edits before preparing')
         head = git(repo, 'rev-parse', 'HEAD')
         if path in SERIES:
-            first, last = SERIES[path]
-            folder = PATCHES / path.replace('/', '_')
-            patches = []
-            for n in range(first, last + 1):
-                patch, = folder.glob(f'{n:04d}-*.patch')
-                patches.append(str(patch))
+            patches = patches_for(path)
             target = expected_tree(repo, revision, patches)
             if head == revision:
                 # expected_tree applied the series in order. A plain --check
