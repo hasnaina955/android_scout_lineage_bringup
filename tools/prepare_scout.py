@@ -15,7 +15,7 @@ SERIES = {
     'device/motorola/scout': (1, 1),
     'external/noto-fonts': (1, 1),
     'frameworks/av': (13, 13),
-    'frameworks/base': (15, 16),
+    'frameworks/base': (15, 17),
     'frameworks/native': (1, 3),
     'hardware/google/pixel': (1, 1),
     'hardware/motorola': (1, 1),

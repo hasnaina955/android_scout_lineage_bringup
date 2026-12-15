@@ -30,7 +30,13 @@ flashed images. The integrated candidate still needs a signed build and hardware
 1. **Dialer and Contacts.** On resume the frozen Contacts process died after a
    synchronous Binder transaction. Dialer exited three milliseconds later on
    that dependency. Trace a warm resume after the provider freezes. The queued
-   recorder and Photos fixes address different paths.
+   recorder and Photos fixes address different paths. On a test phone enable
+   `adb shell setprop log.tag.ScoutContacts DEBUG` and collect logcat while
+   resuming Dialer and searching recents after idle. Restore the prior tag
+   value after testing. The trace is off by default. A frozen reply can report
+   the sender PID. The December 14 exit message indicates detection at thaw,
+   where the sender is unknown. Correlate with a Binder trace before changing
+   thaw policy. This instrumentation leaves freezer behavior unchanged.
 2. **Video.** A MediaTek AVC worker continued waiting for buffers while idle.
    Repeat with background playback stopped and the screen locked. The observed
    codec restart coincided with dumpstate, so reproduce without a bugreport.
