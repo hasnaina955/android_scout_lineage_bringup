@@ -90,7 +90,7 @@ flashed images. The integrated candidate still needs a signed build and hardware
    CSOT display XML in vendor. Test boot, recovery, SDR and HDR on the CSOT
    device before publication. Standard builds retain the original panel pair.
    See [kernel notes](reference/scout-gki-r33.md).
-3. Use device 9e3953f, vendor bdd7b79 and ScoutDrop 914794b. Keep ScoutDrop
+3. Use device 873b36b, vendor bdd7b79 and ScoutDrop 914794b. Keep ScoutDrop
    enabled. Include the privileged app, radio queue, send/receive lifecycle
    fixes, daemon, helpers, init, configs, group and permission mappings,
    SELinux policy and patched vendor_dlkm. Verify discovery, send, receive,
