@@ -4,6 +4,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 work=$(mktemp -d "$PWD/tests/.offline.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export FIXTURES="$PWD/tests/fixtures"
+export RUNS_DIR="$work/runs"
 cp boot_watch.sh smoke_test.sh triage.py iterate.sh "$work/"
 mkdir "$work/bin"
 cat > "$work/bin/adb" <<'ADB'
