@@ -1,0 +1,126 @@
+From 1a746647a1bf05e710b89800f038f0c56e749a36 Mon Sep 17 00:00:00 2001
+From: Bhupendra Sharma <BhupendraSharma-eng@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 19:06:34 +0530
+Subject: [PATCH] health: use native qpnp reset and verify both thresholds on
+ Scout
+
+---
+ health/aidl/default/ChargingControl.cpp | 49 +++++++++++++++++++++++++
+ health/aidl/default/MotorolaLimits.h    | 33 +++++++++++++++++
+ 2 files changed, 82 insertions(+)
+ create mode 100644 health/aidl/default/MotorolaLimits.h
+
+diff --git a/health/aidl/default/ChargingControl.cpp b/health/aidl/default/ChargingControl.cpp
+index 6865376..3e1c00a 100644
+--- a/health/aidl/default/ChargingControl.cpp
++++ b/health/aidl/default/ChargingControl.cpp
+@@ -5,6 +5,9 @@
+  */
+
+ #include "ChargingControl.h"
++#include "MotorolaLimits.h"
++
++#include <android-base/parseint.h>
+
+ #include <android-base/file.h>
+ #include <android-base/logging.h>
+@@ -212,7 +215,45 @@ ndk::ScopedAStatus ChargingControl::setChargingDeadline(int64_t /* deadline */)
+ #endif
+
+ #ifdef HEALTH_CHARGING_CONTROL_SUPPORTS_LIMIT
++namespace {
++bool isMotorola(const ChargingLimitNode& node) {
++    return node.min_path == "/sys/module/qpnp_adaptive_charge/parameters/lower_limit" &&
++           node.max_path == "/sys/module/qpnp_adaptive_charge/parameters/upper_limit";
++}
++
++struct MotorolaNodes {
++    const ChargingLimitNode& node;
++
++    bool read(int& low, int& high) const {
++        std::string text;
++        return android::base::ReadFileToString(node.min_path, &text, true) &&
++               android::base::ParseInt(android::base::Trim(text), &low) &&
++               android::base::ReadFileToString(node.max_path, &text, true) &&
++               android::base::ParseInt(android::base::Trim(text), &high);
++    }
++
++    bool lower(int value) const {
++        return android::base::WriteStringToFile(std::to_string(value), node.min_path, true);
++    }
++
++    bool upper(int value) const {
++        return android::base::WriteStringToFile(std::to_string(value), node.max_path, true);
++    }
++};
++}  // namespace
++
+ ndk::ScopedAStatus ChargingControl::getChargingLimit(ChargingLimitInfo* _aidl_return) {
++    if (isMotorola(*mChargingLimitNode)) {
++        auto& result = *_aidl_return;
++        if (!MotorolaNodes{*mChargingLimitNode}.read(result.min, result.max)) {
++            return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
++        }
++        if (result.min == -1 && result.max == -1) {
++            result.min = 0;
++            result.max = 100;
++        }
++        return ndk::ScopedAStatus::ok();
++    }
+     std::string content;
+     if (!android::base::ReadFileToString(mChargingLimitNode->min_path, &content, true)) {
+         LOG(ERROR) << "Failed to read current charging limit min value";
+@@ -230,6 +271,14 @@ ndk::ScopedAStatus ChargingControl::getChargingLimit(ChargingLimitInfo* _aidl_re
+ }
+
+ ndk::ScopedAStatus ChargingControl::setChargingLimit(const ChargingLimitInfo& limit) {
++    if (isMotorola(*mChargingLimitNode)) {
++        MotorolaNodes nodes{*mChargingLimitNode};
++        if (!motorola::apply(nodes, limit.min, limit.max)) {
++            LOG(ERROR) << "Failed to apply adaptive limits " << limit.min << ", " << limit.max;
++            return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
++        }
++        return ndk::ScopedAStatus::ok();
++    }
+     if (!android::base::WriteStringToFile(std::to_string(limit.max), mChargingLimitNode->max_path,
+                                           true)) {
+         LOG(ERROR) << "Failed to write to charging limit max node: " << strerror(errno);
+diff --git a/health/aidl/default/MotorolaLimits.h b/health/aidl/default/MotorolaLimits.h
+new file mode 100644
+index 0000000..7320a87
+--- /dev/null
++++ b/health/aidl/default/MotorolaLimits.h
+@@ -0,0 +1,33 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++namespace motorola {
++
++// Each qpnp_adaptive_charge setter immediately evaluates the intermediate
++// pair. Disable before replacing a window so no old suspend vote survives.
++template <typename IO>
++bool apply(IO& io, int low, int high) {
++    auto matches = [&](int lower, int upper) {
++        int l, u;
++        return io.read(l, u) && l == lower && u == upper;
++    };
++    auto reset = [&]() {
++        // upper=-1 is coerced to 100 unless lower is already -1.
++        return io.lower(-1) && io.upper(-1) && matches(-1, -1);
++    };
++
++    const bool disable = low == 0 && high == 100;
++    if (!disable && (low <= 0 || low >= high || high >= 100)) return false;
++    if (!disable && matches(low, high)) return true;  // Preserve hysteresis.
++
++    if (reset()) {
++        if (disable) return true;
++        if (io.upper(high) && io.lower(low) && matches(low, high)) return true;
++    }
++
++    // A failed write or a silently clamped value must not strand a hold.
++    // Make one bounded recovery attempt, even if the initial read failed.
++    return reset() && disable;
++}
++
++}  // namespace motorola

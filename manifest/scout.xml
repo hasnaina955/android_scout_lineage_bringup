@@ -37,6 +37,7 @@
   <extend-project name="platform/external/noto-fonts" path="external/noto-fonts" revision="ccb4a70ee63245e2f48b15d188e408427bc8616d" upstream="refs/tags/android-17.0.0_r1" />
   <extend-project name="LineageOS/android_frameworks_native" path="frameworks/native" revision="2366c0f273df2d37a667e96c1c267d3459bf4568" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_hardware_google_pixel" path="hardware/google/pixel" revision="8bd3c71cf2be40cfbe8f5a4b9bf5574ee9fbc624" upstream="refs/heads/lineage-24.0" />
+  <extend-project name="LineageOS/android_hardware_lineage_interfaces" path="hardware/lineage/interfaces" revision="17defbdde35213d2fe2cb64815b128b0b690b10f" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_lineage-sdk" path="lineage-sdk" revision="7c63fd71b71f3e7b8e3ca2c872577ef4efdcb069" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_packages_apps_Dialer" path="packages/apps/Dialer" revision="f09a1cd566779c1aaee83a9e45ebae0b64addf87" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_packages_apps_Updater" path="packages/apps/Updater" revision="1623c335bdc527d13f44b1a3cfff3a366e45f904" upstream="refs/heads/lineage-24.0" />

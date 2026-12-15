@@ -46,6 +46,10 @@ flashed images. The integrated candidate still needs a signed build and hardware
 
 ## December 15 regression checks
 
+- **Release blocker — charging recovery.** Run the [offline tests and hardware matrix](reference/adaptive-charging.md)
+  before publishing. Require recovery from an active hold on USB and TurboPower,
+  scheduled top-up, reconnect, restart and native protection checks.
+
 - Test Updater refresh, cancellation, removal and service restart with stale
   progress broadcasts. Check that the current notification survives an older
   download ID and that removing the active entry still clears it.
