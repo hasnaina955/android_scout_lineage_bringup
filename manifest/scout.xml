@@ -4,8 +4,8 @@
   <remote name="scout" fetch="https://github.com/motorola-scout/" />
   <remote name="mtg" fetch="https://gitlab.com/MindTheGapps/" />
   <!-- Device -->
-  <project path="device/motorola/scout" name="android_device_motorola_scout" remote="scout" revision="048e442007f0a0db383a53218e12514623ad285a" upstream="refs/heads/lineage-24.0" />
-  <project path="device/motorola/scout-kernel" name="android_device_motorola_scout-kernel" remote="scout" revision="e57cdde84d971a7d377a6683752434489ff706ae" upstream="refs/heads/lineage-24.0" />
+  <project path="device/motorola/scout" name="android_device_motorola_scout" remote="scout" revision="9e3953fd1526881c479c602e244b0c755738957c" upstream="refs/heads/lineage-24.0" />
+  <project path="device/motorola/scout-kernel" name="android_device_motorola_scout-kernel" remote="scout" revision="fee592725783e51d87832aefdd4dc6028b62cf01" upstream="refs/heads/lineage-24.0" />
   <project path="vendor/motorola/scout" name="proprietary_vendor_motorola_scout" remote="scout" revision="bdd7b791621086b6548269ab722e94974b23e337" upstream="refs/heads/lineage-24.0" />
   <!-- Shared LineageOS MediaTek / Motorola repos (same as lyriq) -->
   <project path="device/mediatek/sepolicy_vndr" name="LineageOS/android_device_mediatek_sepolicy_vndr" remote="github" revision="aacc03795d57bf9949e090f5c32123f427627982" upstream="refs/heads/lineage-24.0" />

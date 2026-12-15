@@ -82,11 +82,15 @@ flashed images. The integrated candidate still needs a signed build and hardware
    hub to sync the pinned projects and prepare the source tree. Retain the
    existing GApps, release keys and OTA identity. The hub includes both the
    UX changes and the previously omitted platform forks.
-2. The pinned kernel e57cdde contains r33, its paired system_dlkm and the
+2. The pinned kernel fee5927 contains r33, its paired system_dlkm and the
    rebuilt CMDQ module. No local bundle or manual swap is required. Check
    vendor_boot and recovery, camera, display and the four CMDQ proc entries.
+   For the CSOT HDR candidate export `SCOUT_CSOT_HDR=true` before product
+   configuration. Verify the matching panel module in vendor_boot and the
+   CSOT display XML in vendor. Test boot, recovery, SDR and HDR on the CSOT
+   device before publication. Standard builds retain the original panel pair.
    See [kernel notes](reference/scout-gki-r33.md).
-3. Use device 048e442, vendor bdd7b79 and ScoutDrop 914794b. Keep ScoutDrop
+3. Use device 9e3953f, vendor bdd7b79 and ScoutDrop 914794b. Keep ScoutDrop
    enabled. Include the privileged app, radio queue, send/receive lifecycle
    fixes, daemon, helpers, init, configs, group and permission mappings,
    SELinux policy and patched vendor_dlkm. Verify discovery, send, receive,
